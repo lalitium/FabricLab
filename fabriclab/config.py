@@ -20,3 +20,37 @@ class Loader(yaml.SafeLoader):
                 raise ConfigError(f"Invalid or duplicate YAML key: {key!r}")
             keys.add(key)
         return super().construct_mapping(node, deep=deep)
+
+
+PRIVATE = tuple(
+    map(IPv4Network, ("10.0.0.0/8", "172.16.0.0/12", "192.168.0.0/16"))
+)
+POLICIES = ("ecmp", "static", "least", "adaptive")
+
+
+def mapping(value: Any, label: str, *keys: str) -> dict:
+    if not isinstance(value, dict):
+        raise ConfigError(f"{label} must be a mapping")
+    if unknown := value.keys() - set(keys):
+        raise ConfigError(
+            f"Unknown {label} fields: {', '.join(sorted(unknown))}"
+        )
+    return value
+
+
+def integer(value: Any, low: int, high: int, label: str) -> int:
+    if type(value) is not int or not low <= value <= high:
+        raise ConfigError(f"{label} must be an integer in [{low}, {high}]")
+    return value
+
+
+def number(value: Any, low: float, high: float, label: str) -> float:
+    if type(value) not in (int, float) or not low <= value <= high:
+        raise ConfigError(f"{label} must be a number in [{low}, {high}]")
+    return float(value)
+
+
+def flag(value: Any, label: str) -> bool:
+    if type(value) is not bool:
+        raise ConfigError(f"{label} must be true or false")
+    return value

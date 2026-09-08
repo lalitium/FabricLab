@@ -54,3 +54,15 @@ def flag(value: Any, label: str) -> bool:
     if type(value) is not bool:
         raise ConfigError(f"{label} must be true or false")
     return value
+
+
+def pool(value: Any, label: str) -> IPv4Network:
+    try:
+        net = ip_network(value) if isinstance(value, str) else None
+    except ValueError as exc:
+        raise ConfigError(f"Invalid {label}: {value}") from exc
+    if not isinstance(net, IPv4Network) or not any(
+        net.subnet_of(n) for n in PRIVATE
+    ):
+        raise ConfigError(f"{label} must be an RFC 1918 IPv4 network")
+    return net

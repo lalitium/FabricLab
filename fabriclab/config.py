@@ -66,3 +66,40 @@ def pool(value: Any, label: str) -> IPv4Network:
     ):
         raise ConfigError(f"{label} must be an RFC 1918 IPv4 network")
     return net
+
+
+@dataclass(frozen=True)
+class Shape:
+    rate_mbps: int = 100
+    delay_ms: float = 1
+    queue_packets: int = 256
+    loss_pct: float = 0
+
+    @classmethod
+    def parse(cls, value: dict, defaults: "Shape") -> "Shape":
+        fields = mapping(
+            value, "link", "rate_mbps", "delay_ms", "queue_packets", "loss_pct"
+        )
+        return cls(
+            integer(
+                fields.get("rate_mbps", defaults.rate_mbps),
+                1,
+                100_000,
+                "rate_mbps",
+            ),
+            number(
+                fields.get("delay_ms", defaults.delay_ms),
+                0,
+                10_000,
+                "delay_ms",
+            ),
+            integer(
+                fields.get("queue_packets", defaults.queue_packets),
+                1,
+                100_000,
+                "queue_packets",
+            ),
+            number(
+                fields.get("loss_pct", defaults.loss_pct), 0, 100, "loss_pct"
+            ),
+        )

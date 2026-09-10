@@ -103,3 +103,41 @@ class Shape:
                 fields.get("loss_pct", defaults.loss_pct), 0, 100, "loss_pct"
             ),
         )
+
+
+@dataclass(frozen=True)
+class Routing:
+    ecmp: bool = True
+    bfd: bool = False
+    keepalive: int = 1
+    hold: int = 3
+    spine_as: int = 65000
+
+    @classmethod
+    def parse(cls, value: dict, leaves: int) -> "Routing":
+        fields = mapping(
+            value,
+            "routing",
+            "protocol",
+            "ecmp",
+            "bfd",
+            "keepalive",
+            "hold",
+            "spine_as",
+        )
+        if fields.get("protocol", "ebgp") != "ebgp":
+            raise ConfigError("Routing protocol must be ebgp")
+        keepalive = integer(fields.get("keepalive", 1), 1, 600, "keepalive")
+        hold = integer(fields.get("hold", 3), 3 * keepalive, 3600, "hold")
+        return cls(
+            flag(fields.get("ecmp", True), "ecmp"),
+            flag(fields.get("bfd", False), "bfd"),
+            keepalive,
+            hold,
+            integer(
+                fields.get("spine_as", 65000),
+                64512,
+                65534 - leaves,
+                "spine_as",
+            ),
+        )

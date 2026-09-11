@@ -141,3 +141,52 @@ class Routing:
                 "spine_as",
             ),
         )
+
+
+@dataclass(frozen=True)
+class Engineering:
+    mode: str = "ecmp"
+    sample_interval_ms: int = 500
+    stale_ms: int = 3500
+    min_dwell_ms: int = 2000
+    flow_idle_seconds: int = 120
+    hysteresis: float = 0.08
+    alpha: float = 0.35
+    max_changes: int = 64
+
+    @classmethod
+    def parse(cls, value: dict) -> "Engineering":
+        fields = mapping(
+            value, "traffic_engineering", *cls.__dataclass_fields__
+        )
+        mode = fields.get("mode", "ecmp")
+        if mode not in POLICIES:
+            raise ConfigError(f"mode must be one of {', '.join(POLICIES)}")
+        interval = integer(
+            fields.get("sample_interval_ms", 500),
+            100,
+            30_000,
+            "sample_interval_ms",
+        )
+        return cls(
+            mode,
+            interval,
+            integer(
+                fields.get("stale_ms", max(3500, 3 * interval)),
+                2 * interval,
+                300_000,
+                "stale_ms",
+            ),
+            integer(
+                fields.get("min_dwell_ms", 2000), 0, 60_000, "min_dwell_ms"
+            ),
+            integer(
+                fields.get("flow_idle_seconds", 120),
+                5,
+                3600,
+                "flow_idle_seconds",
+            ),
+            number(fields.get("hysteresis", 0.08), 0, 1, "hysteresis"),
+            number(fields.get("alpha", 0.35), 0.01, 1, "alpha"),
+            integer(fields.get("max_changes", 64), 1, 4096, "max_changes"),
+        )

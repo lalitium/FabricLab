@@ -190,3 +190,50 @@ class Engineering:
             number(fields.get("alpha", 0.35), 0.01, 1, "alpha"),
             integer(fields.get("max_changes", 64), 1, 4096, "max_changes"),
         )
+
+
+@dataclass(frozen=True)
+class Tenant:
+    vni: int
+    network: IPv4Network
+    hosts: tuple[str, ...]
+
+
+def tenants(
+    value: list, names: set[str], reserved: tuple[IPv4Network, ...]
+) -> tuple[Tenant, ...]:
+    if not isinstance(value, list):
+        raise ConfigError("tenants must be a list")
+    assigned: set[str] = set()
+    result = []
+    for item in value:
+        entry = mapping(item, "tenant", "vni", "network", "hosts")
+        vni = integer(entry.get("vni"), 1, 16777215, "vni")
+        network = pool(entry.get("network"), "tenant network")
+        hosts = entry.get("hosts")
+        if not isinstance(hosts, list) or not all(
+            isinstance(host, str) for host in hosts
+        ):
+            raise ConfigError("A tenant needs a list of host names")
+        members = set(hosts)
+        if (
+            not members
+            or len(members) != len(hosts)
+            or members - names
+            or members & assigned
+        ):
+            raise ConfigError(
+                f"Invalid or duplicate host assignments for tenant {vni}"
+            )
+        if len(members) > network.num_addresses - 2:
+            raise ConfigError(f"Tenant {vni} network is too small")
+        if any(
+            vni == other.vni or network.overlaps(other.network)
+            for other in result
+        ):
+            raise ConfigError(f"Tenant {vni} conflicts with another tenant")
+        if any(network.overlaps(other) for other in reserved):
+            raise ConfigError(f"Tenant {vni} overlaps the underlay")
+        assigned.update(members)
+        result.append(Tenant(vni, network, tuple(sorted(members))))
+    return tuple(sorted(result, key=lambda tenant: tenant.vni))

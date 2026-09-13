@@ -237,3 +237,118 @@ def tenants(
         assigned.update(members)
         result.append(Tenant(vni, network, tuple(sorted(members))))
     return tuple(sorted(result, key=lambda tenant: tenant.vni))
+
+
+@dataclass(frozen=True)
+class Config:
+    name: str
+    seed: int
+    spines: int
+    leaves: int
+    hosts_per_leaf: int
+    transport: IPv4Network
+    loopbacks: IPv4Network
+    hosts: IPv4Network
+    routing: Routing
+    fabric: Shape
+    access: Shape
+    engineering: Engineering
+    tenants: tuple[Tenant, ...]
+    image: str
+
+    @classmethod
+    def load(cls, path: Path) -> "Config":
+        try:
+            return cls.parse(yaml.load(path.read_text(), Loader=Loader))
+        except (OSError, yaml.YAMLError) as exc:
+            raise ConfigError(f"{path}: {exc}") from exc
+
+    @classmethod
+    def parse(cls, value: dict) -> "Config":
+        fields = mapping(
+            value,
+            "profile",
+            "name",
+            "seed",
+            "topology",
+            "routing",
+            "addressing",
+            "links",
+            "traffic_engineering",
+            "tenants",
+            "image",
+        )
+        name = fields.get("name")
+        if not isinstance(name, str) or not re.fullmatch(
+            r"[a-z][a-z0-9-]{0,23}", name
+        ):
+            raise ConfigError(
+                "name must start with a letter and contain up to 24 "
+                "lowercase letters, digits or hyphens"
+            )
+        counts = mapping(
+            fields.get("topology"),
+            "topology",
+            "spines",
+            "leaves",
+            "hosts_per_leaf",
+        )
+        spines = integer(counts.get("spines"), 1, 32, "spines")
+        leaves = integer(counts.get("leaves"), 1, 64, "leaves")
+        per_leaf = integer(
+            counts.get("hosts_per_leaf"), 1, 32, "hosts_per_leaf"
+        )
+        addresses = mapping(
+            fields.get("addressing", {}),
+            "addressing",
+            "transport",
+            "loopbacks",
+            "hosts",
+        )
+        transport = pool(
+            addresses.get("transport", "10.0.0.0/12"), "transport"
+        )
+        loopbacks = pool(
+            addresses.get("loopbacks", "10.16.0.0/16"), "loopbacks"
+        )
+        hosts = pool(addresses.get("hosts", "10.32.0.0/12"), "hosts")
+        pools = (transport, loopbacks, hosts)
+        if any(
+            a.overlaps(b) for i, a in enumerate(pools) for b in pools[i + 1 :]
+        ):
+            raise ConfigError("Address pools overlap")
+        if (
+            2 * spines * leaves > transport.num_addresses
+            or spines + leaves >= loopbacks.num_addresses
+            or 4 * leaves * per_leaf > hosts.num_addresses
+        ):
+            raise ConfigError(
+                "An address pool is too small for the requested topology"
+            )
+        link = mapping(fields.get("links", {}), "links", "fabric", "access")
+        image = fields.get("image", "fabriclab/node:0.1.0")
+        if not isinstance(image, str) or not re.fullmatch(
+            r"[A-Za-z0-9][A-Za-z0-9_.:/@-]{0,200}", image
+        ):
+            raise ConfigError("Invalid container image reference")
+        names = {
+            f"host-{leaf}-{port}"
+            for leaf in range(1, leaves + 1)
+            for port in range(1, per_leaf + 1)
+        }
+        return cls(
+            name,
+            integer(fields.get("seed", 42), 0, 2**32 - 1, "seed"),
+            spines,
+            leaves,
+            per_leaf,
+            transport,
+            loopbacks,
+            hosts,
+            Routing.parse(fields.get("routing", {}), leaves),
+            Shape.parse(link.get("fabric", {}), Shape()),
+            Shape.parse(link.get("access", {}), Shape(delay_ms=0.2)),
+            Engineering.parse(fields.get("traffic_engineering", {})),
+            tenants(fields.get("tenants", []), names, pools),
+            image,
+        )

@@ -138,3 +138,35 @@ class Topology:
                         c.access,
                     )
                 )
+
+    @property
+    def routers(self) -> tuple[Node, ...]:
+        return tuple(
+            node for node in self.nodes.values() if node.role != "host"
+        )
+
+    @property
+    def spines(self) -> tuple[Node, ...]:
+        return tuple(
+            node for node in self.nodes.values() if node.role == "spine"
+        )
+
+    @property
+    def leaves(self) -> tuple[Node, ...]:
+        return tuple(
+            node for node in self.nodes.values() if node.role == "leaf"
+        )
+
+    @property
+    def hosts(self) -> tuple[Node, ...]:
+        return tuple(
+            node for node in self.nodes.values() if node.role == "host"
+        )
+
+    def remote_hosts(self, leaf: str) -> tuple[Node, ...]:
+        return tuple(host for host in self.hosts if host.leaf != leaf)
+
+    def container(self, node: str) -> str:
+        if node not in self.nodes:
+            raise ValueError(f"Unknown node: {node}")
+        return f"clab-{self.config.name}-{node}"

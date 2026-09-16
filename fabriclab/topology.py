@@ -170,3 +170,59 @@ class Topology:
         if node not in self.nodes:
             raise ValueError(f"Unknown node: {node}")
         return f"clab-{self.config.name}-{node}"
+
+    def containerlab(self) -> dict:
+        return {
+            "name": self.config.name,
+            "prefix": "clab",
+            "mgmt": {
+                "network": f"fl-{self.config.name}",
+                "external-access": False,
+                "skip-when-unused": True,
+                "ipv4-subnet": "auto",
+                "ipv6-subnet": "auto",
+            },
+            "topology": {
+                "defaults": {
+                    "kind": "linux",
+                    "image": self.config.image,
+                    "network-mode": "none",
+                    "image-pull-policy": "Never",
+                },
+                "nodes": dict.fromkeys(self.nodes, {}),
+                "links": [
+                    {
+                        "endpoints": [
+                            f"{link.a.node}:{link.a.interface}",
+                            f"{link.b.node}:{link.b.interface}",
+                        ]
+                    }
+                    for link in self.links.values()
+                ],
+            },
+        }
+
+    def as_dict(self) -> dict:
+        return {
+            "name": self.config.name,
+            "nodes": [
+                {**asdict(node), "container": self.container(node.name)}
+                for node in self.nodes.values()
+            ],
+            "links": [asdict(link) for link in self.links.values()],
+            "tenants": self.members,
+        }
+
+    def dot(self) -> str:
+        lines = [f"graph {json.dumps(self.config.name)} {{"]
+        for role in ("spine", "leaf", "host"):
+            members = " ".join(
+                f'"{node.name}";'
+                for node in self.nodes.values()
+                if node.role == role
+            )
+            lines.append(f"  {{ rank=same; {members} }}")
+        for link in self.links.values():
+            detail = " [style=dashed]" if link.kind == "overlay" else ""
+            lines.append(f'  "{link.a.node}" -- "{link.b.node}"{detail};')
+        return "\n".join([*lines, "}"])

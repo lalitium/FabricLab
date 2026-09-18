@@ -1,0 +1,12 @@
+name: fabric-dev
+seed: 42
+topology:
+  spines: 2
+  leaves: 4
+  hosts_per_leaf: 2
+routing:
+  ecmp: true
+  bfd: false
+links:
+  fabric: {rate_mbps: 100, delay_ms: 1, queue_packets: 256}
+  access: {rate_mbps: 100, delay_ms: 0.2, queue_packets: 256}

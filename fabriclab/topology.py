@@ -189,7 +189,7 @@ class Topology:
                     "network-mode": "none",
                     "image-pull-policy": "Never",
                 },
-                "nodes": dict.fromkeys(self.nodes, {}),
+                "nodes": {node: {} for node in self.nodes},
                 "links": [
                     {
                         "endpoints": [

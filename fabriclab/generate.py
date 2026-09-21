@@ -1,0 +1,105 @@
+import json
+import shlex
+from pathlib import Path
+from zlib import crc32
+
+import yaml
+
+from .config import Shape
+from .topology import Node, Topology
+
+
+def frr_config(graph: Topology, node: Node) -> str:
+    c = graph.config
+    local = [f"{node.loopback}/32"]
+    local.extend(host.prefix for host in graph.hosts if host.leaf == node.name)
+    lines = [
+        "frr defaults traditional",
+        f"hostname {node.name}",
+        "log syslog warnings",
+        "no ipv6 forwarding",
+    ]
+    for name, net, prefix in (
+        ("HOSTS", c.hosts, 30),
+        ("LOOPS", c.loopbacks, 32),
+    ):
+        match = (
+            str(net)
+            if net.prefixlen == prefix
+            else f"{net} ge {prefix} le {prefix}"
+        )
+        lines.append(
+            f"ip prefix-list FABRIC seq {10 if name == 'HOSTS' else 20} "
+            f"permit {match}"
+        )
+    for i, prefix in enumerate(local, 1):
+        lines.append(f"ip prefix-list LOCAL seq {i * 10} permit {prefix}")
+    lines.extend(
+        [
+            "route-map FABRIC permit 10",
+            " match ip address prefix-list FABRIC",
+            "route-map LOCAL permit 10",
+            " match ip address prefix-list LOCAL",
+        ]
+    )
+    if c.tenants:
+        for tenant in c.tenants:
+            lines.append(
+                f"bgp extcommunity-list standard TENANTS permit rt "
+                f"{c.routing.spine_as}:{tenant.vni}"
+            )
+        lines.extend(
+            ["route-map EVPN permit 10", " match extcommunity TENANTS"]
+        )
+    if c.routing.bfd:
+        lines.extend(
+            [
+                "bfd",
+                " profile fabric",
+                "  transmit-interval 200",
+                "  receive-interval 200",
+                "  detect-multiplier 3",
+                " exit",
+                "exit",
+            ]
+        )
+    lines.extend(
+        [
+            f"router bgp {node.asn}",
+            f" bgp router-id {node.loopback}",
+            " no bgp default ipv4-unicast",
+            " no bgp default show-hostname",
+            f" timers bgp {c.routing.keepalive} {c.routing.hold}",
+        ]
+    )
+    peers = [
+        link.ends(node.name)[1]
+        for link in graph.adjacent[node.name]
+        if link.kind == "fabric"
+    ]
+    for peer in peers:
+        lines.extend(
+            [
+                f" neighbor {peer.ip} remote-as {graph.nodes[peer.node].asn}",
+                f" neighbor {peer.ip} description {peer.node}",
+            ]
+        )
+        if c.routing.bfd:
+            lines.append(f" neighbor {peer.ip} bfd profile fabric")
+    lines.append(" address-family ipv4 unicast")
+    lines.extend(f"  network {network}" for network in local)
+    if c.routing.ecmp:
+        lines.append(f"  maximum-paths {c.spines}")
+    export = "LOCAL" if node.role == "leaf" else "FABRIC"
+    for peer in peers:
+        lines.extend(
+            [
+                f"  neighbor {peer.ip} activate",
+                f"  neighbor {peer.ip} route-map FABRIC in",
+                f"  neighbor {peer.ip} route-map {export} out",
+            ]
+        )
+    lines.append(" exit-address-family")
+    if c.tenants:
+        lines.extend(evpn_config(graph, node, peers))
+    return "\n".join([*lines, "exit", "!"]) + "\n"

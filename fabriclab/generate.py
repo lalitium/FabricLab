@@ -103,3 +103,34 @@ def frr_config(graph: Topology, node: Node) -> str:
     if c.tenants:
         lines.extend(evpn_config(graph, node, peers))
     return "\n".join([*lines, "exit", "!"]) + "\n"
+
+
+def evpn_config(graph: Topology, node: Node, peers: list) -> list[str]:
+    lines = [" address-family l2vpn evpn"]
+    for peer in peers:
+        lines.extend(
+            [
+                f"  neighbor {peer.ip} activate",
+                f"  neighbor {peer.ip} route-map EVPN in",
+                f"  neighbor {peer.ip} route-map EVPN out",
+            ]
+        )
+        if node.role == "spine":
+            lines.append(f"  neighbor {peer.ip} attribute-unchanged next-hop")
+    if node.role == "leaf":
+        lines.append("  advertise-all-vni")
+        vnis = {
+            vni
+            for name, (vni, _) in graph.members.items()
+            if graph.nodes[name].leaf == node.name
+        }
+        for vni in sorted(vnis):
+            lines.extend(
+                [
+                    f"  vni {vni}",
+                    f"   route-target import {node.asn - node.index}:{vni}",
+                    f"   route-target export {node.asn - node.index}:{vni}",
+                    "  exit-vni",
+                ]
+            )
+    return [*lines, " exit-address-family"]

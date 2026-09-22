@@ -134,3 +134,31 @@ def evpn_config(graph: Topology, node: Node, peers: list) -> list[str]:
                 ]
             )
     return [*lines, " exit-address-family"]
+
+
+def shape_command(interface: str, shape: Shape, seed: int) -> list[str]:
+    return [
+        "tc",
+        "qdisc",
+        "replace",
+        "dev",
+        interface,
+        "root",
+        "handle",
+        "10:",
+        "netem",
+        "limit",
+        str(shape.queue_packets),
+        "delay",
+        f"{round(shape.delay_ms * 1000)}us",
+        "loss",
+        f"{shape.loss_pct:g}%",
+        "rate",
+        f"{shape.rate_mbps}mbit",
+        "seed",
+        str(seed),
+    ]
+
+
+def link_seed(graph: Topology, node: str, interface: str) -> int:
+    return crc32(f"{graph.config.seed}:{node}:{interface}".encode()) or 1

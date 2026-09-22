@@ -162,3 +162,32 @@ def shape_command(interface: str, shape: Shape, seed: int) -> list[str]:
 
 def link_seed(graph: Topology, node: str, interface: str) -> int:
     return crc32(f"{graph.config.seed}:{node}:{interface}".encode()) or 1
+
+
+def overlay_commands(graph: Topology, node: Node) -> list[str]:
+    if node.role != "leaf":
+        return []
+    by_vni: dict[int, list[str]] = {}
+    for link in graph.adjacent[node.name]:
+        if link.kind == "overlay":
+            port, peer = link.ends(node.name)
+            vni, _ = graph.members[peer.node]
+            by_vni.setdefault(vni, []).append(port.interface)
+    commands = []
+    for vni, ports in sorted(by_vni.items()):
+        bridge, vxlan = f"br{vni}", f"vx{vni}"
+        commands.extend(
+            [
+                f"ip link add {bridge} type bridge vlan_filtering 1",
+                f"ip link add {vxlan} mtu 1500 type vxlan id {vni} "
+                f"local {node.loopback} dstport 4789 nolearning",
+                f"ip link set {vxlan} master {bridge}",
+                f"bridge link set dev {vxlan} learning off neigh_suppress on",
+                f"ip link set {bridge} up",
+                f"ip link set {vxlan} up",
+            ]
+        )
+        commands.extend(
+            f"ip link set {port} master {bridge}" for port in ports
+        )
+    return commands

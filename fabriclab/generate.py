@@ -238,3 +238,22 @@ def node_setup(graph: Topology, node: Node) -> str:
             )
     commands.extend(overlay_commands(graph, node))
     return "set -eu\n" + "\n".join(commands) + "\n"
+
+
+def write_artifacts(directory: Path, graph: Topology) -> None:
+    (directory / "frr").mkdir(exist_ok=True)
+    (directory / "setup").mkdir(exist_ok=True)
+    (directory / "topology.clab.yml").write_text(
+        yaml.safe_dump(graph.containerlab(), sort_keys=False)
+    )
+    (directory / "topology.json").write_text(
+        json.dumps(graph.as_dict(), indent=2) + "\n"
+    )
+    for node in graph.nodes.values():
+        (directory / "setup" / f"{node.name}.sh").write_text(
+            node_setup(graph, node)
+        )
+        if node.role != "host":
+            (directory / "frr" / f"{node.name}.conf").write_text(
+                frr_config(graph, node)
+            )

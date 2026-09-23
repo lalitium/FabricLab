@@ -191,3 +191,50 @@ def overlay_commands(graph: Topology, node: Node) -> list[str]:
             f"ip link set {port} master {bridge}" for port in ports
         )
     return commands
+
+
+def node_setup(graph: Topology, node: Node) -> str:
+    commands = ["ip link set lo up"]
+    if node.role != "host":
+        commands.extend(
+            [
+                f"ip address replace {node.loopback}/32 dev lo",
+                "sysctl -qw net.ipv4.ip_forward=1",
+                "sysctl -qw net.ipv4.fib_multipath_hash_policy=1",
+                "sysctl -qw net.ipv4.fib_multipath_hash_seed="
+                f"{graph.config.seed or 1}",
+                "sysctl -qw net.ipv4.conf.all.rp_filter=0 "
+                "net.ipv4.conf.default.rp_filter=0",
+            ]
+        )
+    for link in graph.adjacent[node.name]:
+        port, peer = link.ends(node.name)
+        interface = port.interface
+        mtu = 1550 if link.kind == "fabric" and graph.config.tenants else 1500
+        commands.extend(
+            [
+                f"ip link set dev {interface} mtu {mtu} up",
+                f"sysctl -qw net.ipv4.conf.{interface}.rp_filter=0",
+                "sysctl -qw net.ipv4.conf."
+                f"{interface}.ignore_routes_with_linkdown=1",
+                f"ethtool -K {interface} gro off gso off tso off",
+                shlex.join(
+                    shape_command(
+                        interface,
+                        link.shape,
+                        link_seed(graph, node.name, interface),
+                    )
+                ),
+            ]
+        )
+        if port.address:
+            commands.append(
+                f"ip address replace {port.address} dev {interface}"
+            )
+        if node.role == "host" and link.kind == "access":
+            commands.append(
+                f"ip route replace {graph.config.hosts} via {peer.ip} "
+                f"dev {interface} src {port.ip}"
+            )
+    commands.extend(overlay_commands(graph, node))
+    return "set -eu\n" + "\n".join(commands) + "\n"

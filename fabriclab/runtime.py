@@ -63,3 +63,50 @@ def atomic_json(path: Path, data) -> None:
     temporary = path.with_suffix(path.suffix + ".tmp")
     temporary.write_text(json.dumps(data, indent=2, allow_nan=False) + "\n")
     temporary.replace(path)
+
+
+class Runtime:
+    def __init__(self, graph: Topology, directory: Path):
+        self.graph = graph
+        self.directory = directory
+        self.containers: dict[str, dict] = {}
+
+    def refresh(self) -> dict[str, dict]:
+        names = {self.graph.container(node): node for node in self.graph.nodes}
+        listing = run(
+            [
+                "docker",
+                "ps",
+                "-a",
+                "--filter",
+                f"name=^/clab-{self.graph.config.name}-",
+                "--format",
+                "{{.ID}} {{.Names}}",
+            ]
+        ).stdout
+        ids = [
+            line.split()[0]
+            for line in listing.splitlines()
+            if line.split()[1] in names
+        ]
+        containers = (
+            json.loads(run(["docker", "inspect", *ids]).stdout) if ids else []
+        )
+        owned = {}
+        for container in containers:
+            name = names[container["Name"].lstrip("/")]
+            labels = container["Config"].get("Labels") or {}
+            topology = labels.get("clab-topo-file", "")
+            expected = self.directory / "topology.clab.yml"
+            if (
+                labels.get("containerlab") != self.graph.config.name
+                or labels.get("clab-node-name") != name
+                or not topology
+                or Path(topology).resolve() != expected
+            ):
+                raise LabError(
+                    f"Container {container['Name']} belongs to a different lab"
+                )
+            owned[name] = container
+        self.containers = owned
+        return owned

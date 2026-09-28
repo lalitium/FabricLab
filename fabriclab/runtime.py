@@ -110,3 +110,44 @@ class Runtime:
             owned[name] = container
         self.containers = owned
         return owned
+
+    def exec(
+        self,
+        node: str,
+        *args: str,
+        stdin: str | None = None,
+        timeout: float = 15,
+        check: bool = True,
+    ) -> subprocess.CompletedProcess:
+        if node not in self.containers:
+            raise LabError(f"{node} is not deployed")
+        command = ["docker", "exec"]
+        if stdin is not None:
+            command.append("-i")
+        return run(
+            [*command, self.containers[node]["Id"], *args],
+            stdin=stdin,
+            timeout=timeout,
+            check=check,
+        )
+
+    def json(self, node: str, *args: str):
+        try:
+            return json.loads(self.exec(node, *args).stdout)
+        except json.JSONDecodeError as exc:
+            raise LabError(f"{node}: invalid JSON from {args[0]}") from exc
+
+    def clab(
+        self, *args: str, check: bool = True
+    ) -> subprocess.CompletedProcess:
+        return run(
+            [
+                "containerlab",
+                *args,
+                "-t",
+                str(self.directory / "topology.clab.yml"),
+            ],
+            cwd=self.directory,
+            timeout=300,
+            check=check,
+        )

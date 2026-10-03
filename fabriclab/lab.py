@@ -33,3 +33,18 @@ class Lab:
                 shutil.copyfile(source, temp)
                 temp.replace(target)
         return cls(directory)
+
+    def status(self) -> dict:
+        self.runtime.refresh()
+        nodes = {
+            name: self.runtime.containers.get(name, {})
+            .get("State", {})
+            .get("Status", "missing")
+            for name in self.graph.nodes
+        }
+        deployed = (self.directory / "ready").exists()
+        return {
+            "lab": self.graph.config.name,
+            "deployed": deployed and set(nodes.values()) == {"running"},
+            "nodes": nodes,
+        }

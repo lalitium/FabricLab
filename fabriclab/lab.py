@@ -85,3 +85,27 @@ class Lab:
                 raise
             (self.directory / "ready").touch()
             return self.status()
+
+    def _prepare(self, node: str) -> None:
+        script = (self.directory / "setup" / f"{node}.sh").read_text()
+        self.runtime.exec(node, "sh", "-s", stdin=script)
+        agent = Path(__file__).with_name("agent.py").read_text()
+        self.runtime.exec(
+            node,
+            "sh",
+            "-ec",
+            "cat > /usr/local/lib/fabriclab-agent.py",
+            stdin=agent,
+        )
+
+    def _start_frr(self, node: str) -> None:
+        frr = (self.directory / "frr" / f"{node}.conf").read_text()
+        bfd = "bfdd=yes" if self.graph.config.routing.bfd else "bfdd=no"
+        script = (
+            "cat > /etc/frr/frr.conf; chown frr:frr /etc/frr/frr.conf; "
+            f"sed -i 's/^bgpd=.*/bgpd=yes/;s/^bfdd=.*/{bfd}/' "
+            "/etc/frr/daemons; "
+            "vtysh -C -f /etc/frr/frr.conf; "
+            "exec /usr/lib/frr/frrinit.sh start"
+        )
+        self.runtime.exec(node, "sh", "-ec", script, stdin=frr, timeout=45)

@@ -48,3 +48,40 @@ class Lab:
             "deployed": deployed and set(nodes.values()) == {"running"},
             "nodes": nodes,
         }
+
+    def deploy(self) -> dict:
+        with (
+            lock(self.directory / ".benchmark.lock", nonblocking=True),
+            lock(self.directory / ".controller.lock", nonblocking=True),
+            lock(self.directory / ".lifecycle.lock"),
+            lock(self.directory / ".faults.lock"),
+        ):
+            status = self.status()
+            if status["deployed"]:
+                return status
+            if self.runtime.containers:
+                self._destroy()
+            if run(
+                ["docker", "image", "inspect", self.graph.config.image],
+                check=False,
+            ).returncode:
+                raise LabError(
+                    f"Missing image {self.graph.config.image}; run make image"
+                )
+            try:
+                self.runtime.clab("deploy", "--skip-post-deploy")
+                self.runtime.refresh()
+                parallel(self.graph.nodes, self._prepare)
+                parallel(
+                    (node.name for node in self.graph.routers), self._start_frr
+                )
+            except (LabError, KeyboardInterrupt) as exc:
+                try:
+                    self._destroy()
+                except LabError as cleanup:
+                    raise LabError(
+                        f"{exc}; teardown failed: {cleanup}"
+                    ) from exc
+                raise
+            (self.directory / "ready").touch()
+            return self.status()

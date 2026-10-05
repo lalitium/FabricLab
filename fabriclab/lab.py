@@ -109,3 +109,24 @@ class Lab:
             "exec /usr/lib/frr/frrinit.sh start"
         )
         self.runtime.exec(node, "sh", "-ec", script, stdin=frr, timeout=45)
+
+    def _destroy(self) -> None:
+        self.runtime.refresh()
+        self.runtime.clab("destroy", "--cleanup")
+        for name in (
+            "ready",
+            "controller.json",
+            "controller.paused",
+            "faults.json",
+        ):
+            (self.directory / name).unlink(missing_ok=True)
+
+    def destroy(self) -> dict:
+        with (
+            lock(self.directory / ".benchmark.lock", nonblocking=True),
+            lock(self.directory / ".controller.lock", nonblocking=True),
+            lock(self.directory / ".lifecycle.lock"),
+            lock(self.directory / ".faults.lock"),
+        ):
+            self._destroy()
+            return {"lab": self.graph.config.name, "destroyed": True}

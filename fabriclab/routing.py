@@ -39,3 +39,28 @@ def expected_neighbors(graph: Topology, node: str) -> dict[str, str]:
         for link in graph.adjacent[node]
         if link.kind == "fabric"
     }
+
+
+def candidate_paths(
+    graph: Topology,
+    source: str,
+    destination: str,
+    prefix: str,
+    tables: dict[str, dict[str, set[NextHop]]],
+    live: set[tuple[str, str]],
+) -> tuple[int, ...]:
+    eligible = []
+    for spine in graph.spines:
+        first = graph.links[f"{source}:{spine.name}"]
+        second = graph.links[f"{destination}:{spine.name}"]
+        a, b = first.ends(source)
+        c, d = second.ends(spine.name)
+        if not all((p.node, p.interface) in live for p in (a, b, c, d)):
+            continue
+        if NextHop(a.interface, b.ip) in tables.get(source, {}).get(
+            prefix, ()
+        ) and NextHop(c.interface, d.ip) in tables.get(spine.name, {}).get(
+            prefix, ()
+        ):
+            eligible.append(spine.index)
+    return tuple(eligible)

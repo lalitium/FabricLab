@@ -48,3 +48,49 @@ def deltas(
     if min(steps) < 0:
         return None
     return (current.timestamp - prior.timestamp, *steps)
+
+
+def sample(rt: Runtime, node: str, mode: str = "passive") -> dict:
+    try:
+        result = rt.json(
+            node, "python3", "/usr/local/lib/fabriclab-agent.py", mode
+        )
+        result["epoch"] = (
+            rt.containers[node]["Id"],
+            rt.containers[node]["State"]["StartedAt"],
+        )
+        return result
+    except LabError as exc:
+        return {"errors": {"agent": str(exc)}}
+
+
+def probe(
+    rt: Runtime,
+    node: str,
+    target: str,
+    *,
+    interface: str = "",
+    count: int = 3,
+    payload: int | None = None,
+) -> dict:
+    args = ["ping", "-n", "-c", str(count), "-i", "0.15", "-W", "1"]
+    if interface:
+        args.extend(["-I", interface])
+    if payload is not None:
+        args.extend(["-M", "do", "-s", str(payload)])
+    start = monotonic()
+    result = rt.exec(node, *args, target, timeout=count + 3, check=False)
+    received = re.search(
+        r"(\d+) packets transmitted, (\d+) received", result.stdout
+    )
+    rtt = re.search(r"= [\d.]+/([\d.]+)/[\d.]+/[\d.]+ ms", result.stdout)
+    return {
+        "source": node,
+        "target": target,
+        "timestamp": start,
+        "sent": int(received[1]) if received else 0,
+        "received": int(received[2]) if received else 0,
+        "rtt_ms": float(rtt[1]) if rtt else None,
+        "ok": result.returncode == 0,
+        "error": result.stderr.strip() or None,
+    }

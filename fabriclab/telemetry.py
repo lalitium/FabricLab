@@ -94,3 +94,22 @@ def probe(
         "ok": result.returncode == 0,
         "error": result.stderr.strip() or None,
     }
+
+
+class Collector:
+    def __init__(self, rt: Runtime):
+        self.runtime = rt
+        self.history: dict[tuple[str, str], Counter] = {}
+
+    def collect(self, nodes, *, routing: bool = False) -> tuple[dict, dict]:
+        mode = (
+            ("bfd" if self.runtime.graph.config.routing.bfd else "routing")
+            if routing
+            else "passive"
+        )
+        raw = parallel(nodes, lambda node: sample(self.runtime, node, mode))
+        metrics = {}
+        for node, data in raw.items():
+            if "links" in data and "timestamp" in data:
+                metrics.update(self._metrics(node, data))
+        return raw, metrics

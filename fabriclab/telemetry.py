@@ -113,3 +113,87 @@ class Collector:
             if "links" in data and "timestamp" in data:
                 metrics.update(self._metrics(node, data))
         return raw, metrics
+
+    def _metrics(self, node: str, data: dict) -> dict:
+        links = {item["ifname"]: item for item in data["links"]}
+        queues = {
+            item["dev"]: item
+            for item in data.get("queues", [])
+            if item.get("root")
+        }
+        result = {}
+        for link in self.runtime.graph.adjacent[node]:
+            port, _ = link.ends(node)
+            item = links.get(port.interface)
+            if item is None:
+                self.history.pop((node, port.interface), None)
+                continue
+            metric = self._interface(
+                node,
+                port.interface,
+                item,
+                queues.get(port.interface),
+                link,
+                data,
+            )
+            result[node, port.interface] = metric
+        return result
+
+    def _interface(
+        self, node, interface, item, queue, link, data
+    ) -> Interface:
+        stats = item.get("stats64", item.get("stats", {})).get("tx", {})
+        flags = set(item.get("flags", ()))
+        up = {"UP", "LOWER_UP"} <= flags
+        key = (node, interface)
+        current = Counter(
+            data["timestamp"],
+            (*data["epoch"], item["ifindex"], item.get("address"), up),
+            stats.get("bytes", 0),
+            stats.get("packets", 0),
+            (queue or {}).get("drops", stats.get("dropped", 0)),
+        )
+        delta = deltas(self.history.get(key), current)
+        self.history[key] = current
+        utilization = pressure = loss = None
+        if delta and up:
+            elapsed, sent, packets, drops = delta
+            capacity = (
+                (queue or {}).get("options", {}).get("rate", {}).get("rate")
+            )
+            utilization = min(
+                1.0,
+                sent
+                / (elapsed * (capacity or link.shape.rate_mbps * 125_000)),
+            )
+            loss = drops / (packets + drops) if packets + drops else 0.0
+        backlog = queue.get("qlen") if queue else None
+        if backlog is not None:
+            pressure = min(
+                1.0,
+                backlog
+                / queue.get("options", {}).get(
+                    "limit", link.shape.queue_packets
+                ),
+            )
+        return Interface(
+            node,
+            interface,
+            link.name,
+            up,
+            current.bytes,
+            current.packets,
+            current.drops,
+            queue.get("backlog") if queue else None,
+            backlog,
+            utilization,
+            pressure,
+            loss,
+        )
+
+    @staticmethod
+    def export(raw: dict, metrics: dict) -> dict:
+        return {
+            "nodes": raw,
+            "interfaces": [asdict(value) for value in metrics.values()],
+        }

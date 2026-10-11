@@ -197,3 +197,20 @@ class Collector:
             "nodes": raw,
             "interfaces": [asdict(value) for value in metrics.values()],
         }
+
+
+def fresh_tables(
+    raw: dict, metrics: dict, max_age: float, now: float
+) -> tuple[dict, set]:
+    fresh = {
+        node: record
+        for node, record in raw.items()
+        if 0 <= now - record.get("started", float("-inf")) <= max_age
+        and "routes" in record
+        and "links" in record
+    }
+    tables = {node: fib(record["routes"]) for node, record in fresh.items()}
+    live = {
+        key for key, metric in metrics.items() if metric.up and key[0] in fresh
+    }
+    return tables, live

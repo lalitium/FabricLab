@@ -61,3 +61,48 @@ def underlay(rt: Runtime) -> dict:
         "paths": paths,
         "errors": errors,
     }
+
+
+def host_checks(rt: Runtime, check_all: bool) -> dict:
+    graph = rt.graph
+    health = parallel(
+        (node.name for node in graph.hosts),
+        lambda node: sample(rt, node, "health"),
+    )
+    isolated = {}
+    for name, raw in health.items():
+        expected = {"lo", "eth1"} | (
+            {"eth2"} if name in graph.members else set()
+        )
+        isolated[name] = (
+            not raw.get("errors")
+            and not raw["defaults"]
+            and {item["ifname"] for item in raw["interfaces"]} == expected
+        )
+    hosts = graph.hosts
+    if check_all:
+        pairs = list(permutations(hosts, 2))
+    else:
+        first = hosts[0]
+        pairs = [
+            (first, host)
+            for host in hosts
+            if host != first and host.index == 1
+        ][:8]
+    probes = list(
+        parallel(
+            pairs,
+            lambda pair: probe(
+                rt,
+                pair[0].name,
+                pair[1].address,
+                interface=pair[0].address,
+                count=1,
+            ),
+        ).values()
+    )
+    return {
+        "ok": all(isolated.values()) and all(row["ok"] for row in probes),
+        "isolated": isolated,
+        "probes": probes,
+    }

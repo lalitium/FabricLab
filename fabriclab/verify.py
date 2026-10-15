@@ -106,3 +106,26 @@ def host_checks(rt: Runtime, check_all: bool) -> dict:
         "isolated": isolated,
         "probes": probes,
     }
+
+
+def overlay_checks(rt: Runtime) -> dict:
+    graph = rt.graph
+    if not graph.members:
+        return {"ok": True, "probes": []}
+    rows = []
+    for a, b in permutations(graph.members, 2):
+        vni_a, ip_a = graph.members[a]
+        vni_b, ip_b = graph.members[b]
+        result = probe(
+            rt,
+            a,
+            ip_b.partition("/")[0],
+            interface=ip_a.partition("/")[0],
+            count=1,
+            payload=1472,
+        )
+        rows.append({**result, "expected_reachable": vni_a == vni_b})
+    return {
+        "ok": all(row["ok"] == row["expected_reachable"] for row in rows),
+        "probes": rows,
+    }

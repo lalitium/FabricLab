@@ -129,3 +129,23 @@ def overlay_checks(rt: Runtime) -> dict:
         "ok": all(row["ok"] == row["expected_reachable"] for row in rows),
         "probes": rows,
     }
+
+
+def verify(rt: Runtime, *, check_all: bool = False, wait: float = 30) -> dict:
+    deadline = monotonic() + wait
+    while True:
+        rt.refresh()
+        if not rt.containers:
+            raise LabError("Lab is not deployed")
+        routing = underlay(rt)
+        if routing["ok"] or monotonic() >= deadline:
+            break
+        sleep(0.25)
+    hosts = host_checks(rt, check_all)
+    overlay = overlay_checks(rt)
+    return {
+        "ok": routing["ok"] and hosts["ok"] and overlay["ok"],
+        "routing": routing,
+        "hosts": hosts,
+        "overlay": overlay,
+    }

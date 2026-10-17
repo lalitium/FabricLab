@@ -1,0 +1,9 @@
+name: fabric-smoke-bfd
+seed: 42
+topology:
+  spines: 2
+  leaves: 2
+  hosts_per_leaf: 1
+routing:
+  ecmp: true
+  bfd: true

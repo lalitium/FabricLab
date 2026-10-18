@@ -32,3 +32,23 @@ class Load:
     @property
     def score(self) -> float:
         return 0.65 * self.utilization + 0.25 * self.queue + 0.10 * self.loss
+
+
+@dataclass(frozen=True)
+class Selection:
+    spines: tuple[int, ...]
+    updated: float
+
+
+class Policy:
+    def __init__(self, mode: str, settings: Engineering, seed: int):
+        self.mode = mode
+        self.settings = settings
+        self.seed = seed
+        self.history: dict[tuple, dict[int, float]] = {}
+        self.selections: dict[tuple, Selection] = {}
+
+    def _tie(self, key: tuple, spine: int) -> bytes:
+        return blake2s(
+            f"{self.seed}:{key}:{spine}".encode(), digest_size=8
+        ).digest()

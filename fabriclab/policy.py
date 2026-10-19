@@ -52,3 +52,63 @@ class Policy:
         return blake2s(
             f"{self.seed}:{key}:{spine}".encode(), digest_size=8
         ).digest()
+
+    def choose(
+        self,
+        key: tuple,
+        candidates: dict[int, Load | None],
+        now: float,
+        budget: int,
+    ) -> tuple[tuple[int, ...], dict | None, int]:
+        previous = self.selections.get(key)
+        old = previous.spines if previous else ()
+        scores = {}
+        retired = old and not set(old) <= candidates.keys()
+        if self.mode == "static":
+            chosen = tuple(sorted(candidates))
+            reason = "eligible-paths" if chosen else "no-eligible-paths"
+        else:
+            scores = self._scores(key, candidates)
+            stale = bool(candidates) and len(scores) != len(candidates)
+            chosen = ()
+            reason = "telemetry-unavailable" if stale else "no-eligible-paths"
+            if scores and not stale:
+                best = min(
+                    scores,
+                    key=lambda spine: (scores[spine], self._tie(key, spine)),
+                )
+                chosen, reason = (best,), "lowest-score"
+                if (
+                    self.mode == "adaptive"
+                    and old
+                    and not retired
+                    and chosen != old
+                ):
+                    age = (now - previous.updated) * 1000
+                    gain = scores[old[0]] - scores[best]
+                    if (
+                        budget == 0
+                        or age < self.settings.min_dwell_ms
+                        or gain < self.settings.hysteresis
+                    ):
+                        return old, None, budget
+                    budget -= 1
+        if chosen == old:
+            return old, None, budget
+        if chosen:
+            self.selections[key] = Selection(chosen, now)
+        else:
+            self.selections.pop(key, None)
+        if retired:
+            reason = "path-withdrawn"
+        return (
+            chosen,
+            {
+                "key": key,
+                "previous": old,
+                "selected": chosen,
+                "reason": reason,
+                "scores": scores,
+            },
+            budget,
+        )

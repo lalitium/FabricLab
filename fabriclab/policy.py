@@ -112,3 +112,23 @@ class Policy:
             },
             budget,
         )
+
+    def _scores(
+        self, key: tuple, candidates: dict[int, Load | None]
+    ) -> dict[int, float]:
+        prior = self.history.get(key, {})
+        scores = {}
+        for spine, load in candidates.items():
+            if load is None:
+                continue
+            value = load.utilization if self.mode == "least" else load.score
+            if self.mode == "adaptive":
+                last = prior.get(spine, value)
+                value = last + self.settings.alpha * (value - last)
+            scores[spine] = value
+        if self.mode == "adaptive":
+            if scores:
+                self.history[key] = scores
+            else:
+                self.history.pop(key, None)
+        return scores

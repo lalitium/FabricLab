@@ -1,0 +1,55 @@
+from dataclasses import dataclass
+from time import monotonic
+
+from .runtime import LabError, Runtime
+
+TABLE_BASE = 17000
+PRIORITY_BASE = 17000
+NFT_TABLE = "fabriclab"
+
+
+@dataclass(frozen=True)
+class Destination:
+    address: str
+    prefix: str
+    eligible: tuple[int, ...]
+    selection: tuple[int, ...]
+
+
+def declaration(ports: tuple[str, ...], idle: int) -> str:
+    interfaces = ", ".join(f'"{port}"' for port in ports)
+    scope = (
+        f"iifname {{ {interfaces} }} ip daddr @fresh meta l4proto "
+        "{ tcp, udp } ct state { new, established } jump classify"
+    )
+    pinned = (
+        "ct mark != 0 ct mark . ip daddr @eligible "
+        "meta mark set ct mark counter name pinned return"
+    )
+    return f"""table ip {NFT_TABLE} {{
+    set fresh {{ type ipv4_addr; flags timeout; }}
+    set eligible {{ type mark . ipv4_addr; flags timeout; }}
+    map choices {{ type ipv4_addr : verdict; flags timeout; }}
+    ct timeout tcp_idle {{
+        protocol tcp; l3proto ip; policy = {{ established: {idle} }};
+    }}
+    ct timeout udp_idle {{
+        protocol udp; l3proto ip;
+        policy = {{ unreplied: {idle}, replied: {idle} }};
+    }}
+    counter pinned {{ }}
+    counter new_flows {{ }}
+    counter invalidated {{ }}
+    chain preroute {{
+        type filter hook prerouting priority mangle; policy accept;
+        {scope}
+    }}
+    chain classify {{
+        {pinned}
+        ct mark 65535 return
+        ct mark != 0 ct mark set 65535 counter name invalidated return
+        meta l4proto tcp tcp flags & (syn | fin | rst) != syn return
+        ip daddr vmap @choices
+    }}
+}}
+"""

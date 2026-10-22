@@ -53,3 +53,31 @@ def declaration(ports: tuple[str, ...], idle: int) -> str:
     }}
 }}
 """
+
+
+def selection_chain(
+    name: str, choices: tuple[int, ...], seed: int
+) -> list[str]:
+    lines = [f"add chain ip {NFT_TABLE} {name}"]
+    rule = f"add rule ip {NFT_TABLE} {name}"
+    if len(choices) == 1:
+        lines.append(f"{rule} meta mark set {choices[0]}")
+    else:
+        entries = ", ".join(
+            f"{i} : {spine}" for i, spine in enumerate(choices)
+        )
+        for proto, salt in (("tcp", seed), ("udp", seed ^ 0xA5A5A5A5)):
+            lines.append(
+                f"{rule} meta l4proto {proto} meta mark set "
+                f"jhash ip saddr . ip daddr . {proto} sport . {proto} dport "
+                f"mod {len(choices)} seed {salt} map {{ {entries} }}"
+            )
+    lines.extend(
+        [
+            f"{rule} meta l4proto tcp ct timeout set tcp_idle",
+            f"{rule} meta l4proto udp ct timeout set udp_idle",
+            f"{rule} meta mark != 0 ct mark set meta mark "
+            "counter name new_flows",
+        ]
+    )
+    return lines

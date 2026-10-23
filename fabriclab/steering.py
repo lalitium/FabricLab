@@ -81,3 +81,50 @@ def selection_chain(
         ]
     )
     return lines
+
+
+def transaction(
+    destinations: list[Destination], active: dict, ttl: int, seed: int
+) -> tuple[str, dict]:
+    groups = {
+        choice: "path_" + "_".join(map(str, choice))
+        for choice in sorted(
+            {entry.selection for entry in destinations if entry.selection}
+        )
+    }
+    lines = [
+        f"flush {kind} ip {NFT_TABLE} {name}"
+        for kind, name in (
+            ("set", "fresh"),
+            ("set", "eligible"),
+            ("map", "choices"),
+        )
+    ]
+    lines.extend(
+        f"delete chain ip {NFT_TABLE} {active[choice]}"
+        for choice in active.keys() - groups.keys()
+    )
+    for choice, chain in groups.items():
+        if choice not in active:
+            lines.extend(selection_chain(chain, choice, seed))
+    fresh = []
+    paths = []
+    choices = []
+    for destination in destinations:
+        if not destination.selection:
+            continue
+        prefix = f"{destination.address} timeout {ttl}ms"
+        fresh.append(prefix)
+        paths.extend(f"{spine} . {prefix}" for spine in destination.eligible)
+        choices.append(f"{prefix} : jump {groups[destination.selection]}")
+    for name, contents in (
+        ("fresh", fresh),
+        ("eligible", paths),
+        ("choices", choices),
+    ):
+        if contents:
+            lines.append(
+                f"add element ip {NFT_TABLE} {name} "
+                f"{{ {', '.join(contents)} }}"
+            )
+    return "\n".join(lines) + "\n", groups

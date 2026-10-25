@@ -128,3 +128,46 @@ def transaction(
                 f"{{ {', '.join(contents)} }}"
             )
     return "\n".join(lines) + "\n", groups
+
+
+class Steering:
+    def __init__(self, rt: Runtime, leaf: str):
+        self.runtime = rt
+        self.leaf = leaf
+        self.chains: dict[tuple[int, ...], str] = {}
+        self.routes: set[tuple[int, str]] = set()
+
+    def initialize(self) -> None:
+        self.clear()
+        graph = self.runtime.graph
+        ports = tuple(
+            link.ends(self.leaf)[0].interface
+            for link in graph.adjacent[self.leaf]
+            if link.kind == "access"
+        )
+        self.runtime.exec(
+            self.leaf,
+            "nft",
+            "-f",
+            "-",
+            stdin=declaration(
+                ports, graph.config.engineering.flow_idle_seconds
+            ),
+        )
+        abort = []
+        rules = []
+        for spine in graph.spines:
+            mark = spine.index
+            rules.append(
+                f"rule add priority {PRIORITY_BASE + mark} "
+                f"fwmark {mark} lookup {TABLE_BASE + mark}"
+            )
+            abort.append(
+                f"rule del priority {PRIORITY_BASE + mark} "
+                f"fwmark {mark} lookup {TABLE_BASE + mark}"
+            )
+        try:
+            self._ip(rules)
+        except LabError:
+            self._ip(abort, check=False)
+            raise

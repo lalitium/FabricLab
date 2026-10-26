@@ -171,3 +171,27 @@ class Steering:
         except LabError:
             self._ip(abort, check=False)
             raise
+
+    def _ip(self, commands, *, check: bool = True) -> None:
+        lines = list(commands)
+        if lines:
+            flags = [] if check else ["-force"]
+            self.runtime.exec(
+                self.leaf,
+                "ip",
+                "-4",
+                *flags,
+                "-batch",
+                "-",
+                stdin="\n".join(lines) + "\n",
+                check=check,
+            )
+
+    def _route(self, spine: int, prefix: str) -> str:
+        port, peer = self.runtime.graph.links[
+            f"{self.leaf}:spine-{spine}"
+        ].ends(self.leaf)
+        return (
+            f"route replace table {TABLE_BASE + spine} {prefix} "
+            f"via {peer.ip} dev {port.interface}"
+        )

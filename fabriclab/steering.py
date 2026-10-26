@@ -195,3 +195,32 @@ class Steering:
             f"route replace table {TABLE_BASE + spine} {prefix} "
             f"via {peer.ip} dev {port.interface}"
         )
+
+    def apply(self, destinations: list[Destination], deadline: float) -> None:
+        desired = {
+            (spine, dest.prefix)
+            for dest in destinations
+            if dest.selection
+            for spine in dest.eligible
+        }
+        new = sorted(desired - self.routes)
+        self._ip(self._route(spine, prefix) for spine, prefix in new)
+        self.routes.update(new)
+        ttl = int((deadline - monotonic()) * 1000)
+        if ttl < 1:
+            destinations = []
+            desired.clear()
+        old = sorted(self.routes - desired)
+        script, chains = transaction(
+            destinations, self.chains, ttl, self.runtime.graph.config.seed
+        )
+        self.runtime.exec(self.leaf, "nft", "-f", "-", stdin=script)
+        self.chains = chains
+        self._ip(
+            (
+                f"route del table {TABLE_BASE + spine} {prefix}"
+                for spine, prefix in old
+            ),
+            check=False,
+        )
+        self.routes.difference_update(old)

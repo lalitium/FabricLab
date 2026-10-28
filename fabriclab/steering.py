@@ -224,3 +224,21 @@ class Steering:
             check=False,
         )
         self.routes.difference_update(old)
+
+    def clear(self) -> None:
+        self.runtime.exec(
+            self.leaf, "nft", "delete", "table", "ip", NFT_TABLE, check=False
+        )
+        commands = []
+        for spine in self.runtime.graph.spines:
+            mark = spine.index
+            commands.extend(
+                [
+                    f"rule del priority {PRIORITY_BASE + mark} "
+                    f"fwmark {mark} lookup {TABLE_BASE + mark}",
+                    f"route flush table {TABLE_BASE + mark}",
+                ]
+            )
+        self._ip(commands, check=False)
+        self.chains.clear()
+        self.routes.clear()

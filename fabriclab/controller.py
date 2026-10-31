@@ -69,3 +69,81 @@ class Controller:
                 )
             output[leaf.name] = entries
         return output, decisions
+
+    def _apply(self, leaf: str, entries, deadline: float) -> str | None:
+        try:
+            self.steering[leaf].apply(entries, deadline)
+        except LabError as exc:
+            return str(exc)
+        return None
+
+    def cycle(self) -> dict:
+        self.runtime.refresh()
+        raw, metrics = self.collector.collect(
+            node.name for node in self.graph.routers
+        )
+        now = monotonic()
+        oldest = min(
+            (record.get("started", now) for record in raw.values()),
+            default=now,
+        )
+        deadline = oldest + self.settings.stale_ms / 1000
+        prior = self.policy.selections.copy()
+        tables, live = fresh_tables(
+            raw, metrics, self.settings.stale_ms / 1000, now
+        )
+        destinations, decisions = self._destinations(
+            tables, live, metrics, now
+        )
+        errors = {
+            node: data["errors"]
+            for node, data in raw.items()
+            if data.get("errors")
+        }
+        updates = parallel(
+            destinations,
+            lambda leaf: self._apply(leaf, destinations[leaf], deadline),
+        )
+        errors.update(
+            {leaf: error for leaf, error in updates.items() if error}
+        )
+        with self.log.open("a") as out:
+            for decision in decisions:
+                key = decision["key"]
+                leaf = key[0]
+                if updates[leaf]:
+                    if key in prior:
+                        self.policy.selections[key] = prior[key]
+                    else:
+                        self.policy.selections.pop(key, None)
+                out.write(
+                    json.dumps(
+                        {
+                            "event": "policy",
+                            **decision,
+                            "applied": not updates[leaf],
+                        }
+                    )
+                    + "\n"
+                )
+            if errors:
+                out.write(
+                    json.dumps(
+                        {"event": "error", "timestamp": now, "errors": errors}
+                    )
+                    + "\n"
+                )
+        state = {
+            "timestamp": now,
+            "policy": self.policy.mode,
+            "fresh_ms": max(0, int((deadline - monotonic()) * 1000)),
+            "errors": errors,
+            "destinations": sum(
+                bool(entry.selection)
+                for entries in destinations.values()
+                for entry in entries
+            ),
+            "changed": len(decisions),
+        }
+        atomic_json(self.state, state)
+        return state

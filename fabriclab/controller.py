@@ -147,3 +147,47 @@ class Controller:
         }
         atomic_json(self.state, state)
         return state
+
+    def serve(self, stop: Event, *, cycles: int | None = None) -> None:
+        if self.policy.mode == "ecmp":
+            raise LabError("Native ECMP is active without a controller")
+        with lock(
+            self.runtime.directory / ".controller.lock", nonblocking=True
+        ):
+            self.runtime.refresh()
+            if (
+                not (self.runtime.directory / "ready").exists()
+                or not self.runtime.containers
+            ):
+                raise LabError("Lab is not deployed")
+            self.log.parent.mkdir(parents=True, exist_ok=True)
+            try:
+                parallel(
+                    self.steering,
+                    lambda leaf: self.steering[leaf].initialize(),
+                )
+                while not stop.is_set() and (cycles is None or cycles > 0):
+                    start = monotonic()
+                    if not (
+                        self.runtime.directory / "controller.paused"
+                    ).exists():
+                        self.cycle()
+                    if cycles is not None:
+                        cycles -= 1
+                    stop.wait(
+                        max(
+                            0,
+                            self.settings.sample_interval_ms / 1000
+                            - (monotonic() - start),
+                        )
+                    )
+            finally:
+
+                def clear(leaf):
+                    try:
+                        self.steering[leaf].clear()
+                    except LabError:
+                        pass
+
+                parallel(self.steering, clear)
+                self.state.unlink(missing_ok=True)

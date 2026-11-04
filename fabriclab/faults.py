@@ -61,3 +61,62 @@ class Faults:
                 )
                 + "\n"
             )
+
+    def _new(self, kind: str, target: str, value: float | None) -> Fault:
+        if kind not in FAULT_TYPES:
+            raise LabError(f"Unknown fault: {kind}")
+        shape = None
+        if kind in LINK_FAULTS:
+            link = self.graph.links.get(target)
+            if link is None:
+                reverse = ":".join(reversed(target.split(":")))
+                link = self.graph.links.get(reverse)
+            if link is None:
+                raise LabError(f"Unknown link: {target}")
+            if kind == "bgp-down" and link.kind != "fabric":
+                raise LabError("BGP faults require a fabric link")
+            target = link.name
+            scope = kind if kind in ("link-down", "bgp-down") else "qdisc"
+            resource = f"{scope}:{target}"
+            if kind == "silent-drop":
+                shape = replace(link.shape, loss_pct=100)
+            if kind == "rate":
+                if (
+                    value is None
+                    or not 1 <= value <= 100_000
+                    or int(value) != value
+                ):
+                    raise LabError("rate needs an integer --value in Mbps")
+                shape = replace(link.shape, rate_mbps=int(value))
+            if kind == "latency":
+                if value is None or not 0 <= value <= 10_000:
+                    raise LabError("latency needs --value in milliseconds")
+                shape = replace(link.shape, delay_ms=value)
+            if kind == "loss":
+                if value is None or not 0 <= value <= 100:
+                    raise LabError("loss needs --value as a percentage")
+                shape = replace(link.shape, loss_pct=value)
+        elif kind in NODE_FAULTS:
+            node = self.graph.nodes.get(target)
+            if (
+                node is None
+                or (kind == "spine-down" and node.role != "spine")
+                or (kind == "bgpd-stop" and node.role == "host")
+            ):
+                raise LabError(f"Invalid target for {kind}: {target}")
+            resource = f"{kind}:{target}"
+        else:
+            if target:
+                raise LabError("controller-pause takes no node or link")
+            resource = kind
+        if value is not None and kind not in ("rate", "latency", "loss"):
+            raise LabError(f"{kind} does not take --value")
+        now = monotonic()
+        return Fault(
+            f"f{round(now * 1e9):x}",
+            kind,
+            target,
+            resource,
+            now,
+            asdict(shape) if shape else None,
+        )

@@ -120,3 +120,51 @@ class Faults:
             now,
             asdict(shape) if shape else None,
         )
+
+    def inject(
+        self, kind: str, target: str = "", value: float | None = None
+    ) -> dict:
+        with lock(self.guard):
+            self.runtime.refresh()
+            if not self.runtime.containers:
+                raise LabError("Lab is not deployed")
+            active = self.list()
+            fault = self._new(kind, target, value)
+            if any(prior.resource == fault.resource for prior in active):
+                raise LabError(
+                    f"A fault is already registered for {fault.resource}"
+                )
+            self._save([*active, fault])
+            self._event("injecting", fault)
+            self._apply(fault, restore=False)
+            applied = replace(fault, state="active")
+            self._save([*active, applied])
+            self._event("injected", applied)
+            return asdict(applied)
+
+    def restore(self, identifier: str | None = None) -> list[dict]:
+        with lock(self.guard):
+            self.runtime.refresh()
+            active = self.list()
+            selected = [
+                fault
+                for fault in active
+                if identifier is None or identifier == fault.id
+            ]
+            if identifier and not selected:
+                raise LabError(f"Unknown fault ID: {identifier}")
+            restored = []
+            errors = []
+            for fault in reversed(selected):
+                try:
+                    self._apply(fault, restore=True)
+                except LabError as exc:
+                    errors.append(str(exc))
+                else:
+                    active.remove(fault)
+                    self._save(active)
+                    self._event("restored", fault)
+                    restored.append(asdict(fault))
+            if errors:
+                raise LabError("; ".join(errors))
+            return restored

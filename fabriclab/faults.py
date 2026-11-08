@@ -168,3 +168,72 @@ class Faults:
             if errors:
                 raise LabError("; ".join(errors))
             return restored
+
+    def _apply(self, fault: Fault, *, restore: bool) -> None:
+        kind, target = fault.kind, fault.target
+        rt = self.runtime
+        if kind in LINK_FAULTS:
+            link = self.graph.links[target]
+            if kind == "link-down":
+                rt.exec(
+                    link.a.node,
+                    "ip",
+                    "link",
+                    "set",
+                    "dev",
+                    link.a.interface,
+                    "up" if restore else "down",
+                )
+            elif kind == "bgp-down":
+                asn = self.graph.nodes[link.a.node].asn
+                command = f"neighbor {link.b.ip} shutdown"
+                rt.exec(
+                    link.a.node,
+                    "vtysh",
+                    "-c",
+                    "configure terminal",
+                    "-c",
+                    f"router bgp {asn}",
+                    "-c",
+                    f"no {command}" if restore else command,
+                )
+            else:
+                shape = link.shape if restore else Shape(**fault.shape)
+                for port in (link.a, link.b):
+                    seed = link_seed(self.graph, port.node, port.interface)
+                    rt.exec(
+                        port.node, *shape_command(port.interface, shape, seed)
+                    )
+        elif kind == "spine-down":
+            for link in self.graph.adjacent[target]:
+                port, _ = link.ends(target)
+                rt.exec(
+                    target,
+                    "ip",
+                    "link",
+                    "set",
+                    "dev",
+                    port.interface,
+                    "up" if restore else "down",
+                )
+        elif kind == "bgpd-stop":
+            signal = "CONT" if restore else "STOP"
+            rt.exec(
+                target,
+                "sh",
+                "-ec",
+                f'kill -{signal} "$(cat /run/frr/bgpd.pid)"',
+            )
+        elif kind == "agent-stop":
+            rt.exec(
+                target,
+                "rm" if restore else "touch",
+                *(("-f",) if restore else ()),
+                "/run/fabric-agent.paused",
+            )
+        else:
+            path = rt.directory / "controller.paused"
+            if restore:
+                path.unlink(missing_ok=True)
+            else:
+                path.touch()

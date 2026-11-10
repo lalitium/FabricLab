@@ -131,3 +131,23 @@ def correlate(
                 )
             )
     return findings
+
+
+def diagnose(rt) -> dict:
+    rt.refresh()
+    collector = Collector(rt)
+    routers = [node.name for node in rt.graph.routers]
+    collector.collect(routers)
+    sleep(0.25)
+    raw, metrics = collector.collect(routers, routing=True)
+    paths = underlay(rt)["paths"]
+    hosts = rt.graph.hosts
+    probes = [
+        probe(rt, hosts[0].name, host.address, interface=hosts[0].address)
+        for host in [peer for peer in hosts if peer.leaf != hosts[0].leaf][:4]
+    ]
+    findings = correlate(rt.graph, raw, metrics, paths, probes)
+    return {
+        "findings": [asdict(finding) for finding in findings],
+        "probes": probes,
+    }

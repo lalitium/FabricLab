@@ -47,3 +47,26 @@ class TCPHandler(socketserver.BaseRequestHandler):
             sock.sendall(b"K")
         except OSError:
             return
+
+
+class UDPHandler(socketserver.BaseRequestHandler):
+    def handle(self):
+        data, sock = self.request
+        if len(data) == 8:
+            sock.sendto(data, self.client_address)
+
+
+class TCPServer(socketserver.ThreadingTCPServer):
+    allow_reuse_address = True
+    daemon_threads = True
+    request_queue_size = 128
+
+
+def serve(address, tcp_port, udp_port):
+    with (
+        TCPServer((address, tcp_port), TCPHandler) as tcp,
+        socketserver.UDPServer((address, udp_port), UDPHandler) as udp,
+    ):
+        PIDFILE.write_text(str(os.getpid()))
+        Thread(target=udp.serve_forever, daemon=True).start()
+        tcp.serve_forever()

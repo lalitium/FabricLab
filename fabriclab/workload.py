@@ -70,3 +70,46 @@ def serve(address, tcp_port, udp_port):
         PIDFILE.write_text(str(os.getpid()))
         Thread(target=udp.serve_forever, daemon=True).start()
         tcp.serve_forever()
+
+
+def tcp_flow(address, start, spec):
+    wait_until(start + spec["offset_ns"])
+    began = monotonic_ns()
+    delivered = 0
+    error = None
+    try:
+        with socket.socket() as sock:
+            sock.settimeout(15)
+            sock.setsockopt(socket.SOL_SOCKET, socket.SO_REUSEADDR, 1)
+            sock.setsockopt(socket.IPPROTO_TCP, socket.TCP_NODELAY, 1)
+            sock.bind((address, spec["source_port"]))
+            sock.connect((spec["address"], spec.get("port", TCP_PORT)))
+            remaining = spec["size"]
+            sock.sendall(struct.pack("!Q", remaining))
+            while remaining:
+                chunk = min(remaining, len(BLOCK))
+                sock.sendall(BLOCK[:chunk])
+                remaining -= chunk
+            if read_exact(sock, 1) != b"K":
+                raise OSError("Invalid acknowledgement")
+            delivered = spec["size"]
+    except OSError as exc:
+        error = str(exc)
+    return {
+        **spec,
+        "start_ns": began,
+        "end_ns": monotonic_ns(),
+        "delivered": delivered,
+        "error": error,
+    }
+
+
+def run_flows(job):
+    with ThreadPoolExecutor(
+        max_workers=min(64, max(1, len(job["flows"])))
+    ) as pool:
+        futures = [
+            pool.submit(tcp_flow, job["address"], job["start_ns"], flow)
+            for flow in job["flows"]
+        ]
+        return [future.result() for future in futures]

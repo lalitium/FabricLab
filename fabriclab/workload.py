@@ -113,3 +113,52 @@ def run_flows(job):
             for flow in job["flows"]
         ]
         return [future.result() for future in futures]
+
+
+def _receive(sock, received):
+    while True:
+        try:
+            packet = sock.recv(8)
+        except BlockingIOError:
+            return
+        except ConnectionRefusedError:
+            continue
+        if len(packet) == 8:
+            (sequence,) = struct.unpack("!Q", packet)
+            received.setdefault(sequence, monotonic_ns())
+
+
+def udp_probe(job):
+    sent, received = [], {}
+    interval = job["interval_ns"]
+    with socket.socket(socket.AF_INET, socket.SOCK_DGRAM) as sock:
+        sock.bind((job["address"], job.get("source_port", 0)))
+        sock.connect((job["destination"], job.get("port", UDP_PORT)))
+        sock.setblocking(False)
+        for sequence in range(job["count"]):
+            wait_until(job["start_ns"] + sequence * interval)
+            _receive(sock, received)
+            sent.append(monotonic_ns())
+            try:
+                sock.send(struct.pack("!Q", sequence))
+            except ConnectionRefusedError:
+                pass
+        for _ in range(8):
+            sleep(interval / 1e9)
+            _receive(sock, received)
+    return [
+        {"sequence": i, "sent_ns": timestamp, "received_ns": received.get(i)}
+        for i, timestamp in enumerate(sent)
+    ]
+
+
+if __name__ == "__main__":
+    if sys.argv[1] == "serve":
+        serve(sys.argv[2], int(sys.argv[3]), int(sys.argv[4]))
+    else:
+        job = json.load(sys.stdin)
+        print(
+            json.dumps(
+                udp_probe(job) if sys.argv[1] == "udp" else run_flows(job)
+            )
+        )

@@ -37,3 +37,38 @@ def flow_metrics(flows: list[dict]) -> dict:
             **{f"p{p}_ms": quantile(values, p / 100) for p in (50, 95, 99)},
         }
     return summary
+
+
+def recovery_metrics(
+    probes: list[dict], injected: float, consecutive: int = 5
+) -> dict:
+    threshold = round(injected * 1e9)
+    after = [row for row in probes if row["sent_ns"] >= threshold]
+    before = [row for row in probes if row["sent_ns"] < threshold]
+    streak = 0
+    recovered = None
+    for index, row in enumerate(after):
+        streak = streak + 1 if row["received_ns"] is not None else 0
+        if streak == consecutive:
+            recovered = (
+                after[index - consecutive + 1]["sent_ns"] - threshold
+            ) / 1e6
+            break
+    return {
+        "loss_pct": (
+            100 * sum(row["received_ns"] is None for row in after) / len(after)
+        )
+        if after
+        else None,
+        "recovery_ms": recovered,
+        "samples": len(after),
+        "pre_fault_ok": any(row["received_ns"] is not None for row in before),
+        "rtt_p95_ms": quantile(
+            [
+                (row["received_ns"] - row["sent_ns"]) / 1e6
+                for row in after
+                if row["received_ns"] is not None
+            ],
+            0.95,
+        ),
+    }

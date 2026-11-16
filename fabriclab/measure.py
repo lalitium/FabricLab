@@ -72,3 +72,41 @@ def recovery_metrics(
             0.95,
         ),
     }
+
+
+def host_counters() -> dict:
+    cpu = [
+        int(value)
+        for value in Path("/proc/stat")
+        .read_text()
+        .splitlines()[0]
+        .split()[1:9]
+    ]
+    softnet = [
+        line.split()
+        for line in Path("/proc/net/softnet_stat").read_text().splitlines()
+    ]
+    mem = {
+        line.split(":")[0]: int(line.split()[1])
+        for line in Path("/proc/meminfo").read_text().splitlines()
+        if line.startswith(("MemTotal:", "MemAvailable:"))
+    }
+    return {
+        "cpu_total": sum(cpu),
+        "cpu_idle": sum(cpu[3:5]),
+        "softnet_drops": sum(int(row[1], 16) for row in softnet),
+        **mem,
+    }
+
+
+def host_summary(before: dict, after: dict) -> dict:
+    total = max(1, after["cpu_total"] - before["cpu_total"])
+    idle = after["cpu_idle"] - before["cpu_idle"]
+    busy = round(1 - idle / total, 4)
+    drops = after["softnet_drops"] - before["softnet_drops"]
+    return {
+        "cpu_busy": busy,
+        "softnet_drops": drops,
+        "memory_available_kib": after["MemAvailable"],
+        "host_pressure": busy >= 0.9 or drops > 0,
+    }

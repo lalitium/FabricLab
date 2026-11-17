@@ -110,3 +110,22 @@ def host_summary(before: dict, after: dict) -> dict:
         "memory_available_kib": after["MemAvailable"],
         "host_pressure": busy >= 0.9 or drops > 0,
     }
+
+
+def imbalance(samples: list[dict]) -> float | None:
+    deviations = []
+    for sample in samples:
+        by_leaf: dict[str, list] = {}
+        for row in sample["interfaces"]:
+            if (
+                row["node"].startswith("leaf-")
+                and row["interface"].startswith("s")
+                and row["utilization"] is not None
+            ):
+                by_leaf.setdefault(row["node"], []).append(row["utilization"])
+        deviations.extend(
+            statistics.pstdev(values)
+            for values in by_leaf.values()
+            if len(values) > 1
+        )
+    return statistics.fmean(deviations) if deviations else None

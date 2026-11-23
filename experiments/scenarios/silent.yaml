@@ -1,0 +1,3 @@
+pattern: failure
+duration_ms: 6500
+fault: silent-drop

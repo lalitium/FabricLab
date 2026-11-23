@@ -1,0 +1,3 @@
+pattern: failure
+duration_ms: 5000
+fault: link-down

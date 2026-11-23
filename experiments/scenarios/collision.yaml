@@ -1,0 +1,5 @@
+pattern: collision
+flows: 32
+elephants: 4
+elephant_bytes: 16777216
+mouse_bytes: 16384

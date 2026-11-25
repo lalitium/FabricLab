@@ -97,3 +97,82 @@ class Benchmark:
             return json.loads(result.stdout)
         except (LabError, ValueError) as exc:
             raise LabError(f"{node} workload failed: {exc}") from exc
+
+    def _collision_ports(self, source, destination, ports, reserved):
+        leaf = source.leaf
+        link = self.graph.links[f"{leaf}:{source.name}"]
+        iif = link.ends(leaf)[0].interface
+        candidates = [port for port in ports if port not in reserved]
+        scope = (
+            f'iifname "{iif}" ip saddr {source.address} '
+            f"ip daddr {destination.address} tcp dport {TCP_PORT}"
+        )
+        script = (
+            "table ip fabriclab_calibrate {\n"
+            "set selected { type inet_service; flags dynamic; size 512; }\n"
+            "set other { type inet_service; flags dynamic; size 512; }\n"
+            "chain observe {\n"
+            "type filter hook forward priority filter; policy accept;\n"
+            f'{scope} oifname "s1" add @selected {{ tcp sport }}\n'
+            f'{scope} oifname != "s1" add @other {{ tcp sport }}\n'
+            "}\n"
+            "}\n"
+        )
+        self.rt.exec(
+            leaf,
+            "nft",
+            "delete",
+            "table",
+            "ip",
+            "fabriclab_calibrate",
+            check=False,
+        )
+        self.rt.exec(leaf, "nft", "-f", "-", stdin=script)
+        try:
+            flows = [
+                {
+                    "address": destination.address,
+                    "source_port": port,
+                    "offset_ns": i * 5_000_000,
+                    "size": 16_384,
+                }
+                for i, port in enumerate(candidates)
+            ]
+            results = self._job(
+                source.name,
+                "tcp",
+                {
+                    "address": source.address,
+                    "start_ns": monotonic_ns() + 400_000_000,
+                    "flows": flows,
+                },
+            )
+
+            def seen(name):
+                data = self.rt.json(
+                    leaf,
+                    "nft",
+                    "-j",
+                    "list",
+                    "set",
+                    "ip",
+                    "fabriclab_calibrate",
+                    name,
+                )
+                return {
+                    (item["elem"]["val"] if isinstance(item, dict) else item)
+                    for entry in data["nftables"]
+                    if "set" in entry
+                    for item in entry["set"].get("elem", [])
+                }
+
+            verified = seen("selected") - seen("other")
+            return [
+                row["source_port"]
+                for row in results
+                if row["error"] is None and row["source_port"] in verified
+            ]
+        finally:
+            self.rt.exec(
+                leaf, "nft", "delete", "table", "ip", "fabriclab_calibrate"
+            )

@@ -176,3 +176,61 @@ class Benchmark:
             self.rt.exec(
                 leaf, "nft", "delete", "table", "ip", "fabriclab_calibrate"
             )
+
+    def _sample(self, output: list, stop: Event, failure=None) -> None:
+        monitor = Collector(self.rt)
+        names = [node.name for node in self.graph.routers]
+        while not stop.is_set():
+            raw, values = monitor.collect(names)
+            record = {
+                "timestamp": monotonic(),
+                "interfaces": [asdict(row) for row in values.values()],
+                "errors": {
+                    node: data["errors"]
+                    for node, data in raw.items()
+                    if data.get("errors")
+                },
+            }
+            if failure:
+                source, target = failure
+                tables, live = fresh_tables(raw, values, 4, monotonic())
+                # Keep carrier and FIB convergence distinct.
+                record["fib_paths"] = candidate_paths(
+                    self.graph,
+                    source.leaf,
+                    target.leaf,
+                    target.prefix,
+                    tables,
+                    live,
+                )
+                record["fib_source"] = sorted(
+                    hop.interface
+                    for hop in tables.get(source.leaf, {}).get(
+                        target.prefix, ()
+                    )
+                )
+            output.append(record)
+            stop.wait(0.5)
+
+    def _tcp(self, flows: dict, policy: str) -> dict:
+        start = monotonic_ns() + 700_000_000
+        result = parallel(
+            flows,
+            lambda host: self._job(
+                host,
+                "tcp",
+                {
+                    "address": self.graph.nodes[host].address,
+                    "start_ns": start,
+                    "flows": flows[host],
+                },
+            ),
+            workers=len(flows),
+        )
+        rows = [row for group in result.values() for row in group]
+        return {
+            "policy": policy,
+            "start_ns": start,
+            "flows": rows,
+            "metrics": flow_metrics(rows),
+        }

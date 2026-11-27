@@ -324,3 +324,88 @@ class Benchmark:
             "probes": probes,
             "metrics": metrics,
         }
+
+    def _trial(
+        self, destination: Path, policy: str, flows: dict, details: dict
+    ) -> dict:
+        destination.mkdir()
+        stop, sample_stop = Event(), Event()
+        samples = []
+        failure = None
+        if self.scenario.pattern == "failure":
+            first = self.graph.hosts[0]
+            failure = (
+                first,
+                next(
+                    host
+                    for host in self.graph.hosts
+                    if host.leaf != first.leaf
+                ),
+            )
+        controller = None
+        if policy != "ecmp":
+            controller_rt = type(self.rt)(self.graph, self.rt.directory)
+            controller = Controller(
+                controller_rt, policy, destination / "decisions.jsonl"
+            )
+
+        def reset(leaf):
+            for proto, port in (("tcp", TCP_PORT), ("udp", UDP_PORT)):
+                self.rt.exec(
+                    leaf,
+                    "conntrack",
+                    "-D",
+                    "-p",
+                    proto,
+                    "--dport",
+                    str(port),
+                    check=False,
+                )
+
+        parallel((node.name for node in self.graph.leaves), reset)
+        with ThreadPoolExecutor(max_workers=2) as threads:
+            task = (
+                threads.submit(controller.serve, stop) if controller else None
+            )
+            sampler = threads.submit(
+                self._sample, samples, sample_stop, failure
+            )
+            try:
+                if controller:
+                    deadline = monotonic() + 20
+                    while monotonic() < deadline:
+                        if task.done():
+                            task.result()
+                        if controller.state.exists():
+                            state = json.loads(controller.state.read_text())
+                            if state["destinations"] and not state["errors"]:
+                                break
+                        sleep(0.1)
+                    else:
+                        raise LabError(
+                            "Controller failed to establish fresh paths"
+                        )
+                else:
+                    sleep(0.6)
+                before = host_counters()
+                usage = os.times()
+                if failure:
+                    result = self._failure(*failure, policy, samples)
+                else:
+                    result = self._tcp(flows, policy)
+                result["host"] = host_summary(before, host_counters())
+                current = os.times()
+                result["orchestration_cpu_s"] = (
+                    current.user + current.system - usage.user - usage.system
+                )
+            finally:
+                stop.set()
+                sample_stop.set()
+                if task:
+                    task.result()
+                sampler.result()
+        result["details"] = details
+        result["metrics"]["imbalance"] = imbalance(samples)
+        atomic_json(destination / "result.json", result)
+        atomic_json(destination / "telemetry.json", samples)
+        return result

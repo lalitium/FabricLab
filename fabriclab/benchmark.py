@@ -234,3 +234,93 @@ class Benchmark:
             "flows": rows,
             "metrics": flow_metrics(rows),
         }
+
+    def _failure_target(self, source, target) -> tuple[str, str, int]:
+        # Choose a tuple that currently uses spine 1 in native ECMP.
+        link = next(
+            link
+            for link in self.graph.adjacent[source.name]
+            if link.kind == "access"
+        )
+        iif = link.ends(source.leaf)[0].interface
+        commands = (
+            "\n".join(
+                f"route get {target.address} from {source.address} "
+                f"iif {iif} ipproto udp sport {port} dport {UDP_PORT}"
+                for port in range(49121, 49185)
+            )
+            + "\n"
+        )
+        result = self.rt.exec(
+            source.leaf, "ip", "-j", "-4", "-batch", "-", stdin=commands
+        )
+        routes = [
+            json.loads(line)[0]["dev"] for line in result.stdout.splitlines()
+        ]
+        port = next(
+            (index + 49121 for index, dev in enumerate(routes) if dev == "s1"),
+            49121,
+        )
+        kind = self.scenario.fault
+        target_id = f"{source.leaf}:spine-1"
+        if kind in ("bgpd-stop", "spine-down"):
+            target_id = "spine-1"
+        elif kind == "agent-stop":
+            target_id = source.leaf
+        elif kind == "controller-pause":
+            target_id = ""
+        return kind, target_id, port
+
+    def _failure(self, source, target, policy: str, samples: list) -> dict:
+        start = monotonic_ns() + 650_000_000
+        kind, resource, port = self._failure_target(source, target)
+        with ThreadPoolExecutor(max_workers=1) as jobs:
+            future = jobs.submit(
+                self._job,
+                source.name,
+                "udp",
+                {
+                    "address": source.address,
+                    "destination": target.address,
+                    "start_ns": start,
+                    "count": self.scenario.duration_ms // 25,
+                    "interval_ns": 25_000_000,
+                    "source_port": port,
+                },
+            )
+            sleep(max(0, (start + 750_000_000 - monotonic_ns()) / 1e9))
+            fault = self.faults.inject(kind, resource)
+            try:
+                probes = future.result()
+            finally:
+                self.faults.restore(fault["id"])
+        metrics = recovery_metrics(probes, fault["timestamp"])
+        baseline = next(
+            (
+                sample.get("fib_source")
+                for sample in reversed(samples)
+                if sample["timestamp"] < fault["timestamp"]
+                and sample.get("fib_source")
+            ),
+            [],
+        )
+        changed = next(
+            (
+                sample
+                for sample in samples
+                if sample["timestamp"] >= fault["timestamp"]
+                and len(sample.get("fib_source", [])) < len(baseline)
+            ),
+            None,
+        )
+        metrics["fib_withdrawal_ms"] = (
+            (changed["timestamp"] - fault["timestamp"]) * 1000
+            if changed
+            else None
+        )
+        return {
+            "policy": policy,
+            "fault": fault,
+            "probes": probes,
+            "metrics": metrics,
+        }

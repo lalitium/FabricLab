@@ -409,3 +409,107 @@ class Benchmark:
         atomic_json(destination / "result.json", result)
         atomic_json(destination / "telemetry.json", samples)
         return result
+
+    def run(self, policies: tuple[str, ...], repetitions: int) -> dict:
+        if (
+            not policies
+            or len(policies) != len(set(policies))
+            or any(policy not in POLICIES for policy in policies)
+        ):
+            raise LabError(
+                "Choose unique policies from ecmp, static, least and adaptive"
+            )
+        if len(self.graph.leaves) < 2:
+            raise LabError("Benchmarks require two leaves")
+        with lock(self.rt.directory / ".benchmark.lock", nonblocking=True):
+            self.rt.refresh()
+            if self.faults.list() or not underlay(self.rt)["ok"]:
+                raise LabError("Restore faults and verify the underlay first")
+            with lock(
+                self.rt.directory / ".controller.lock", nonblocking=True
+            ):
+                stale = self.rt.directory / "controller.json"
+                stale.unlink(missing_ok=True)
+                parallel(
+                    (leaf.name for leaf in self.graph.leaves),
+                    lambda leaf: Steering(self.rt, leaf).clear(),
+                )
+            self.directory.mkdir(parents=True, exist_ok=False)
+            for name in ("profile.yaml", "topology.clab.yml", "topology.json"):
+                shutil.copyfile(
+                    self.rt.directory / name, self.directory / name
+                )
+            package = self.rt.exec(
+                self.graph.spines[0].name,
+                "dpkg-query",
+                "-W",
+                "frr",
+                "iproute2",
+                "nftables",
+            )
+            metadata = {
+                "seed": self.seed,
+                "scenario": asdict(self.scenario),
+                "policies": policies,
+                "repetitions": repetitions,
+                "timestamp": datetime.now(timezone.utc).isoformat(),
+                "kernel": platform.release(),
+                "cpus": os.cpu_count(),
+                "packages": package.stdout.splitlines(),
+                "image": next(iter(self.rt.containers.values()))["Image"],
+                "docker": run(
+                    ["docker", "version", "--format", "{{.Server.Version}}"]
+                ).stdout.strip(),
+                "containerlab": run(["containerlab", "version"])
+                .stdout.split("version:")[-1]
+                .splitlines()[0]
+                .strip(),
+            }
+            atomic_json(self.directory / "metadata.json", metadata)
+            hosts = [node.name for node in self.graph.hosts]
+            order = Random(self.seed)
+            rows = []
+            try:
+                parallel(hosts, self._start_server)
+                for repeat in range(repetitions):
+                    seed = (self.seed + repeat) % 2**32
+                    flows, details = (
+                        ({}, {})
+                        if self.scenario.pattern == "failure"
+                        else plan(
+                            self.rt, self.scenario, seed, self._collision_ports
+                        )
+                    )
+                    randomized = list(policies)
+                    order.shuffle(randomized)
+                    for policy in randomized:
+                        location = (
+                            self.directory / f"{repeat + 1:03d}-{policy}"
+                        )
+                        if self.scenario.pattern == "failure":
+                            deadline = monotonic() + 12
+                            while not underlay(self.rt)["ok"]:
+                                if monotonic() >= deadline:
+                                    raise LabError(
+                                        "Underlay failed to recover"
+                                    )
+                                sleep(0.3)
+                        result = self._trial(
+                            location, policy, flows, {"seed": seed, **details}
+                        )
+                        rows.append(
+                            {
+                                "trial": location.name,
+                                "policy": policy,
+                                "metrics": result["metrics"],
+                                "host": result["host"],
+                            }
+                        )
+                        atomic_json(self.directory / "index.json", rows)
+            finally:
+                parallel(hosts, self._stop_server)
+        return {
+            "run": str(self.directory),
+            "trials": len(rows),
+            "results": rows,
+        }

@@ -104,13 +104,17 @@ def plan(rt, scenario: Scenario, seed: int, observe) -> tuple[dict, dict]:
         if scenario.pattern == "collision":
             senders = [host for host in hosts if host.leaf == a.leaf]
             receivers = [host for host in hosts if host.leaf == b.leaf]
+            per_sender = (scenario.elephants + len(senders) - 1) // len(
+                senders
+            )
+            sample_size = max(48, min(256, per_sender * 6))
             verified = {}
             for i in range(scenario.elephants):
                 source = senders[i % len(senders)]
                 destination = receivers[i % len(receivers)]
                 key = (source.name, destination.name)
                 if key not in verified:
-                    ports = rng.sample(range(20000, 49000), 48)
+                    ports = rng.sample(range(20000, 49000), sample_size)
                     reserved = {
                         port for sender, port in used if sender == source.name
                     }

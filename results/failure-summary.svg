@@ -1,0 +1,15 @@
+<svg xmlns="http://www.w3.org/2000/svg" width="680" height="187" viewBox="0 0 680 187" role="img">
+<title>recovery_ms by policy</title>
+<rect width="680" height="187" fill="#fff"/>
+<g font-family="system-ui,sans-serif" fill="#172c39" font-size="14">
+<text x="20" y="28" font-size="18">recovery_ms (ms)</text>
+<text x="20" y="62">adaptive</text>
+<rect x="105" y="47" width="489.07" height="22" rx="2" fill="#288278"/>
+<line x1="589.21" y1="58" x2="595.00" y2="58" stroke="#142d38" stroke-width="2"/>
+<text x="604" y="62">599.56</text>
+<text x="20" y="108">ecmp</text>
+<rect x="105" y="93" width="136.87" height="22" rx="2" fill="#288278"/>
+<line x1="239.90" y1="104" x2="250.86" y2="104" stroke="#142d38" stroke-width="2"/>
+<text x="604" y="108">167.79</text>
+<text x="20" y="172" font-size="12">Bars show medians. Lines show the interquartile range.</text>
+</g></svg>

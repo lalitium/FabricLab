@@ -1,0 +1,116 @@
+[
+  {
+    "trial": "001-adaptive",
+    "policy": "adaptive",
+    "metrics": {
+      "loss_pct": 13.173652694610778,
+      "recovery_ms": 599.564983,
+      "samples": 167,
+      "pre_fault_ok": true,
+      "rtt_p95_ms": 26.1040802,
+      "fib_withdrawal_ms": 380.03955399972256,
+      "imbalance": 1.777618331954568e-05
+    },
+    "host": {
+      "cpu_busy": 0.7512,
+      "softnet_drops": 0,
+      "memory_available_kib": 13133544,
+      "host_pressure": false
+    }
+  },
+  {
+    "trial": "001-ecmp",
+    "policy": "ecmp",
+    "metrics": {
+      "loss_pct": 2.9761904761904763,
+      "recovery_ms": 167.792004,
+      "samples": 168,
+      "pre_fault_ok": true,
+      "rtt_p95_ms": 25.1827414,
+      "fib_withdrawal_ms": 203.5467969999445,
+      "imbalance": 2.251803482349967e-05
+    },
+    "host": {
+      "cpu_busy": 0.2822,
+      "softnet_drops": 0,
+      "memory_available_kib": 13249640,
+      "host_pressure": false
+    }
+  },
+  {
+    "trial": "002-adaptive",
+    "policy": "adaptive",
+    "metrics": {
+      "loss_pct": 13.095238095238095,
+      "recovery_ms": 587.651855,
+      "samples": 168,
+      "pre_fault_ok": true,
+      "rtt_p95_ms": 26.463809,
+      "fib_withdrawal_ms": 382.41687199979424,
+      "imbalance": 1.8065296917854047e-05
+    },
+    "host": {
+      "cpu_busy": 0.7519,
+      "softnet_drops": 0,
+      "memory_available_kib": 13186536,
+      "host_pressure": false
+    }
+  },
+  {
+    "trial": "002-ecmp",
+    "policy": "ecmp",
+    "metrics": {
+      "loss_pct": 2.9761904761904763,
+      "recovery_ms": 189.844475,
+      "samples": 168,
+      "pre_fault_ok": true,
+      "rtt_p95_ms": 25.297532000000004,
+      "fib_withdrawal_ms": 200.4017260001092,
+      "imbalance": 2.2180306271747524e-05
+    },
+    "host": {
+      "cpu_busy": 0.2866,
+      "softnet_drops": 0,
+      "memory_available_kib": 13265932,
+      "host_pressure": false
+    }
+  },
+  {
+    "trial": "003-ecmp",
+    "policy": "ecmp",
+    "metrics": {
+      "loss_pct": 2.9761904761904763,
+      "recovery_ms": 162.950809,
+      "samples": 168,
+      "pre_fault_ok": true,
+      "rtt_p95_ms": 25.200856899999998,
+      "fib_withdrawal_ms": 210.00127999968754,
+      "imbalance": 2.3544599983585506e-05
+    },
+    "host": {
+      "cpu_busy": 0.2831,
+      "softnet_drops": 0,
+      "memory_available_kib": 13266240,
+      "host_pressure": false
+    }
+  },
+  {
+    "trial": "003-adaptive",
+    "policy": "adaptive",
+    "metrics": {
+      "loss_pct": 13.69047619047619,
+      "recovery_ms": 601.836556,
+      "samples": 168,
+      "pre_fault_ok": true,
+      "rtt_p95_ms": 26.441613,
+      "fib_withdrawal_ms": 397.991383000317,
+      "imbalance": 1.9508341508218982e-05
+    },
+    "host": {
+      "cpu_busy": 0.7556,
+      "softnet_drops": 0,
+      "memory_available_kib": 13203444,
+      "host_pressure": false
+    }
+  }
+]

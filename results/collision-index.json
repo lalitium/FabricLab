@@ -1,0 +1,1282 @@
+[
+  {
+    "trial": "001-least",
+    "policy": "least",
+    "metrics": {
+      "flows": 36,
+      "failed": 0,
+      "goodput_mbps": 95.88149626586923,
+      "mouse": {
+        "count": 32,
+        "p50_ms": 17.4091515,
+        "p95_ms": 88.19598685,
+        "p99_ms": 98.53287745000002
+      },
+      "elephant": {
+        "count": 4,
+        "p50_ms": 5456.1851095,
+        "p95_ms": 5595.94767865,
+        "p99_ms": 5599.9059061299995
+      },
+      "imbalance": 0.09000058343950192
+    },
+    "host": {
+      "cpu_busy": 0.8481,
+      "softnet_drops": 0,
+      "memory_available_kib": 12803852,
+      "host_pressure": false
+    },
+    "leaf_1_egress_bytes": {
+      "s1": 509482,
+      "s2": 70115876
+    }
+  },
+  {
+    "trial": "001-static",
+    "policy": "static",
+    "metrics": {
+      "flows": 36,
+      "failed": 0,
+      "goodput_mbps": 126.37906405202311,
+      "mouse": {
+        "count": 32,
+        "p50_ms": 85.481572,
+        "p95_ms": 240.50556529999994,
+        "p99_ms": 283.91752494
+      },
+      "elephant": {
+        "count": 4,
+        "p50_ms": 3562.3004165,
+        "p95_ms": 4115.671838249999,
+        "p99_ms": 4188.05142525
+      },
+      "imbalance": 0.05750177971971631
+    },
+    "host": {
+      "cpu_busy": 0.8947,
+      "softnet_drops": 0,
+      "memory_available_kib": 12809300,
+      "host_pressure": false
+    },
+    "leaf_1_egress_bytes": {
+      "s1": 17823628,
+      "s2": 48293874
+    }
+  },
+  {
+    "trial": "001-adaptive",
+    "policy": "adaptive",
+    "metrics": {
+      "flows": 36,
+      "failed": 0,
+      "goodput_mbps": 95.54310247664887,
+      "mouse": {
+        "count": 32,
+        "p50_ms": 19.579439,
+        "p95_ms": 101.7626104,
+        "p99_ms": 121.94179730000005
+      },
+      "elephant": {
+        "count": 4,
+        "p50_ms": 5023.718885,
+        "p95_ms": 5533.3945518499995,
+        "p99_ms": 5576.62734317
+      },
+      "imbalance": 0.08791004296960077
+    },
+    "host": {
+      "cpu_busy": 0.8657,
+      "softnet_drops": 0,
+      "memory_available_kib": 12821076,
+      "host_pressure": false
+    },
+    "leaf_1_egress_bytes": {
+      "s1": 70433515,
+      "s2": 298605
+    }
+  },
+  {
+    "trial": "001-ecmp",
+    "policy": "ecmp",
+    "metrics": {
+      "flows": 36,
+      "failed": 0,
+      "goodput_mbps": 187.0053754896912,
+      "mouse": {
+        "count": 32,
+        "p50_ms": 199.207519,
+        "p95_ms": 343.6503073,
+        "p99_ms": 353.64943096999997
+      },
+      "elephant": {
+        "count": 4,
+        "p50_ms": 2688.0536775,
+        "p95_ms": 2833.6586331500002,
+        "p99_ms": 2835.82030583
+      },
+      "imbalance": 0.0024108127060846305
+    },
+    "host": {
+      "cpu_busy": 0.4182,
+      "softnet_drops": 0,
+      "memory_available_kib": 12901724,
+      "host_pressure": false
+    },
+    "leaf_1_egress_bytes": {
+      "s1": 31005375,
+      "s2": 30879173
+    }
+  },
+  {
+    "trial": "002-adaptive",
+    "policy": "adaptive",
+    "metrics": {
+      "flows": 36,
+      "failed": 0,
+      "goodput_mbps": 95.49429810721283,
+      "mouse": {
+        "count": 32,
+        "p50_ms": 78.145727,
+        "p95_ms": 99.69294275,
+        "p99_ms": 783.5264546600013
+      },
+      "elephant": {
+        "count": 4,
+        "p50_ms": 5319.0233135,
+        "p95_ms": 5584.7922536,
+        "p99_ms": 5589.50041232
+      },
+      "imbalance": 0.08634838732887576
+    },
+    "host": {
+      "cpu_busy": 0.8806,
+      "softnet_drops": 0,
+      "memory_available_kib": 12903488,
+      "host_pressure": false
+    },
+    "leaf_1_egress_bytes": {
+      "s1": 211321,
+      "s2": 61645553
+    }
+  },
+  {
+    "trial": "002-least",
+    "policy": "least",
+    "metrics": {
+      "flows": 36,
+      "failed": 0,
+      "goodput_mbps": 95.90512893059926,
+      "mouse": {
+        "count": 32,
+        "p50_ms": 17.09621,
+        "p95_ms": 83.71198255,
+        "p99_ms": 98.38540758000002
+      },
+      "elephant": {
+        "count": 4,
+        "p50_ms": 4884.4373925,
+        "p95_ms": 5563.3761376,
+        "p99_ms": 5566.18664272
+      },
+      "imbalance": 0.09143625784549897
+    },
+    "host": {
+      "cpu_busy": 0.8574,
+      "softnet_drops": 0,
+      "memory_available_kib": 12871612,
+      "host_pressure": false
+    },
+    "leaf_1_egress_bytes": {
+      "s1": 68587527,
+      "s2": 508865
+    }
+  },
+  {
+    "trial": "002-ecmp",
+    "policy": "ecmp",
+    "metrics": {
+      "flows": 36,
+      "failed": 0,
+      "goodput_mbps": 187.41197119671548,
+      "mouse": {
+        "count": 32,
+        "p50_ms": 207.8918485,
+        "p95_ms": 326.0249872,
+        "p99_ms": 331.76118796000003
+      },
+      "elephant": {
+        "count": 4,
+        "p50_ms": 2682.6434795,
+        "p95_ms": 2866.58221875,
+        "p99_ms": 2867.2207621499997
+      },
+      "imbalance": 0.002360135384363433
+    },
+    "host": {
+      "cpu_busy": 0.4282,
+      "softnet_drops": 0,
+      "memory_available_kib": 12980136,
+      "host_pressure": false
+    },
+    "leaf_1_egress_bytes": {
+      "s1": 31060046,
+      "s2": 30814902
+    }
+  },
+  {
+    "trial": "002-static",
+    "policy": "static",
+    "metrics": {
+      "flows": 36,
+      "failed": 0,
+      "goodput_mbps": 126.29775416107395,
+      "mouse": {
+        "count": 32,
+        "p50_ms": 83.32695749999999,
+        "p95_ms": 241.65896155,
+        "p99_ms": 265.8187823
+      },
+      "elephant": {
+        "count": 4,
+        "p50_ms": 2988.913619,
+        "p95_ms": 4148.996695649999,
+        "p99_ms": 4217.170237529999
+      },
+      "imbalance": 0.05387697624317305
+    },
+    "host": {
+      "cpu_busy": 0.878,
+      "softnet_drops": 0,
+      "memory_available_kib": 12884384,
+      "host_pressure": false
+    },
+    "leaf_1_egress_bytes": {
+      "s1": 46546802,
+      "s2": 17806044
+    }
+  },
+  {
+    "trial": "003-static",
+    "policy": "static",
+    "metrics": {
+      "flows": 36,
+      "failed": 0,
+      "goodput_mbps": 186.71322498104632,
+      "mouse": {
+        "count": 32,
+        "p50_ms": 198.7832565,
+        "p95_ms": 329.0154223,
+        "p99_ms": 333.61936354
+      },
+      "elephant": {
+        "count": 4,
+        "p50_ms": 2667.3226649999997,
+        "p95_ms": 2826.41461355,
+        "p99_ms": 2826.79011311
+      },
+      "imbalance": 0.0017673075891656402
+    },
+    "host": {
+      "cpu_busy": 0.971,
+      "softnet_drops": 0,
+      "memory_available_kib": 12704272,
+      "host_pressure": true
+    },
+    "leaf_1_egress_bytes": {
+      "s1": 35418491,
+      "s2": 35313161
+    }
+  },
+  {
+    "trial": "003-adaptive",
+    "policy": "adaptive",
+    "metrics": {
+      "flows": 36,
+      "failed": 0,
+      "goodput_mbps": 95.62222082109452,
+      "mouse": {
+        "count": 32,
+        "p50_ms": 17.982461,
+        "p95_ms": 96.55097205,
+        "p99_ms": 99.75563291
+      },
+      "elephant": {
+        "count": 4,
+        "p50_ms": 5079.9444345,
+        "p95_ms": 5527.9379922,
+        "p99_ms": 5572.26812244
+      },
+      "imbalance": 0.09006085242818787
+    },
+    "host": {
+      "cpu_busy": 0.8612,
+      "softnet_drops": 0,
+      "memory_available_kib": 12743884,
+      "host_pressure": false
+    },
+    "leaf_1_egress_bytes": {
+      "s1": 67813343,
+      "s2": 386475
+    }
+  },
+  {
+    "trial": "003-least",
+    "policy": "least",
+    "metrics": {
+      "flows": 36,
+      "failed": 0,
+      "goodput_mbps": 95.9709679144633,
+      "mouse": {
+        "count": 32,
+        "p50_ms": 17.4352705,
+        "p95_ms": 21.048807049999997,
+        "p99_ms": 22.95302235
+      },
+      "elephant": {
+        "count": 4,
+        "p50_ms": 4861.931074,
+        "p95_ms": 5518.2031710500005,
+        "p99_ms": 5553.97339181
+      },
+      "imbalance": 0.08895836188551313
+    },
+    "host": {
+      "cpu_busy": 0.8583,
+      "softnet_drops": 0,
+      "memory_available_kib": 12902688,
+      "host_pressure": false
+    },
+    "leaf_1_egress_bytes": {
+      "s1": 561827,
+      "s2": 64109089
+    }
+  },
+  {
+    "trial": "003-ecmp",
+    "policy": "ecmp",
+    "metrics": {
+      "flows": 36,
+      "failed": 0,
+      "goodput_mbps": 187.3006901755155,
+      "mouse": {
+        "count": 32,
+        "p50_ms": 206.3005405,
+        "p95_ms": 316.17550045,
+        "p99_ms": 322.32257604
+      },
+      "elephant": {
+        "count": 4,
+        "p50_ms": 2577.1190939999997,
+        "p95_ms": 2820.5382339499997,
+        "p99_ms": 2821.53413399
+      },
+      "imbalance": 0.004590826518605899
+    },
+    "host": {
+      "cpu_busy": 0.4188,
+      "softnet_drops": 0,
+      "memory_available_kib": 13020252,
+      "host_pressure": false
+    },
+    "leaf_1_egress_bytes": {
+      "s1": 31639196,
+      "s2": 31641678
+    }
+  },
+  {
+    "trial": "004-static",
+    "policy": "static",
+    "metrics": {
+      "flows": 36,
+      "failed": 0,
+      "goodput_mbps": 126.38496578220654,
+      "mouse": {
+        "count": 32,
+        "p50_ms": 89.5232215,
+        "p95_ms": 219.4392985,
+        "p99_ms": 223.17018827
+      },
+      "elephant": {
+        "count": 4,
+        "p50_ms": 3329.699614,
+        "p95_ms": 4154.2011507,
+        "p99_ms": 4217.80869414
+      },
+      "imbalance": 0.058525185053072686
+    },
+    "host": {
+      "cpu_busy": 0.8864,
+      "softnet_drops": 0,
+      "memory_available_kib": 12938052,
+      "host_pressure": false
+    },
+    "leaf_1_egress_bytes": {
+      "s1": 51473658,
+      "s2": 17823496
+    }
+  },
+  {
+    "trial": "004-least",
+    "policy": "least",
+    "metrics": {
+      "flows": 36,
+      "failed": 0,
+      "goodput_mbps": 187.6237583678129,
+      "mouse": {
+        "count": 32,
+        "p50_ms": 207.1916825,
+        "p95_ms": 335.38298560000004,
+        "p99_ms": 366.82450630000005
+      },
+      "elephant": {
+        "count": 4,
+        "p50_ms": 2630.566266,
+        "p95_ms": 2823.8172164000002,
+        "p99_ms": 2826.13518968
+      },
+      "imbalance": 0.0032458052711452252
+    },
+    "host": {
+      "cpu_busy": 0.8829,
+      "softnet_drops": 0,
+      "memory_available_kib": 12917272,
+      "host_pressure": false
+    },
+    "leaf_1_egress_bytes": {
+      "s1": 30818252,
+      "s2": 31182430
+    }
+  },
+  {
+    "trial": "004-ecmp",
+    "policy": "ecmp",
+    "metrics": {
+      "flows": 36,
+      "failed": 0,
+      "goodput_mbps": 95.65183435652474,
+      "mouse": {
+        "count": 32,
+        "p50_ms": 18.285493,
+        "p95_ms": 102.27720305,
+        "p99_ms": 117.12810620000002
+      },
+      "elephant": {
+        "count": 4,
+        "p50_ms": 5245.114272999999,
+        "p95_ms": 5618.40903715,
+        "p99_ms": 5628.99186343
+      },
+      "imbalance": 0.10111764844298864
+    },
+    "host": {
+      "cpu_busy": 0.3535,
+      "softnet_drops": 0,
+      "memory_available_kib": 13028544,
+      "host_pressure": false
+    },
+    "leaf_1_egress_bytes": {
+      "s1": 316453,
+      "s2": 66339647
+    }
+  },
+  {
+    "trial": "004-adaptive",
+    "policy": "adaptive",
+    "metrics": {
+      "flows": 36,
+      "failed": 0,
+      "goodput_mbps": 95.62038742025744,
+      "mouse": {
+        "count": 32,
+        "p50_ms": 18.0711715,
+        "p95_ms": 143.52625144999996,
+        "p99_ms": 364.99536514000033
+      },
+      "elephant": {
+        "count": 4,
+        "p50_ms": 5231.780194999999,
+        "p95_ms": 5552.57502255,
+        "p99_ms": 5577.26382051
+      },
+      "imbalance": 0.09057522895511355
+    },
+    "host": {
+      "cpu_busy": 0.8593,
+      "softnet_drops": 0,
+      "memory_available_kib": 12942964,
+      "host_pressure": false
+    },
+    "leaf_1_egress_bytes": {
+      "s1": 298997,
+      "s2": 70433445
+    }
+  },
+  {
+    "trial": "005-static",
+    "policy": "static",
+    "metrics": {
+      "flows": 36,
+      "failed": 0,
+      "goodput_mbps": 126.98651597856777,
+      "mouse": {
+        "count": 32,
+        "p50_ms": 89.138977,
+        "p95_ms": 199.856912,
+        "p99_ms": 231.38816853000003
+      },
+      "elephant": {
+        "count": 4,
+        "p50_ms": 3294.424548,
+        "p95_ms": 4209.3544929,
+        "p99_ms": 4250.51763138
+      },
+      "imbalance": 0.05631886177242801
+    },
+    "host": {
+      "cpu_busy": 0.8658,
+      "softnet_drops": 0,
+      "memory_available_kib": 12978228,
+      "host_pressure": false
+    },
+    "leaf_1_egress_bytes": {
+      "s1": 17788584,
+      "s2": 48218182
+    }
+  },
+  {
+    "trial": "005-least",
+    "policy": "least",
+    "metrics": {
+      "flows": 36,
+      "failed": 0,
+      "goodput_mbps": 154.63437705496838,
+      "mouse": {
+        "count": 32,
+        "p50_ms": 181.24302849999998,
+        "p95_ms": 340.2546153,
+        "p99_ms": 842.7231195000008
+      },
+      "elephant": {
+        "count": 4,
+        "p50_ms": 2793.2088400000002,
+        "p95_ms": 2866.25666865,
+        "p99_ms": 2866.88557053
+      },
+      "imbalance": 0.003621195951517317
+    },
+    "host": {
+      "cpu_busy": 0.882,
+      "softnet_drops": 0,
+      "memory_available_kib": 12951968,
+      "host_pressure": false
+    },
+    "leaf_1_egress_bytes": {
+      "s1": 35295771,
+      "s2": 35418557
+    }
+  },
+  {
+    "trial": "005-adaptive",
+    "policy": "adaptive",
+    "metrics": {
+      "flows": 36,
+      "failed": 0,
+      "goodput_mbps": 153.31949330462825,
+      "mouse": {
+        "count": 32,
+        "p50_ms": 204.627404,
+        "p95_ms": 352.5699605,
+        "p99_ms": 847.1184172900009
+      },
+      "elephant": {
+        "count": 4,
+        "p50_ms": 2686.2649325,
+        "p95_ms": 2866.70196695,
+        "p99_ms": 2867.00361659
+      },
+      "imbalance": 0.0035273871112478194
+    },
+    "host": {
+      "cpu_busy": 0.9278,
+      "softnet_drops": 0,
+      "memory_available_kib": 12948088,
+      "host_pressure": true
+    },
+    "leaf_1_egress_bytes": {
+      "s1": 35278315,
+      "s2": 35435881
+    }
+  },
+  {
+    "trial": "005-ecmp",
+    "policy": "ecmp",
+    "metrics": {
+      "flows": 36,
+      "failed": 0,
+      "goodput_mbps": 187.06896156624504,
+      "mouse": {
+        "count": 32,
+        "p50_ms": 166.70493499999998,
+        "p95_ms": 298.01103194999996,
+        "p99_ms": 305.36433604
+      },
+      "elephant": {
+        "count": 4,
+        "p50_ms": 2571.446448,
+        "p95_ms": 2830.7658552,
+        "p99_ms": 2832.6616766399998
+      },
+      "imbalance": 0.0030232890383766657
+    },
+    "host": {
+      "cpu_busy": 0.4129,
+      "softnet_drops": 0,
+      "memory_available_kib": 13017352,
+      "host_pressure": false
+    },
+    "leaf_1_egress_bytes": {
+      "s1": 31438671,
+      "s2": 31315079
+    }
+  },
+  {
+    "trial": "006-static",
+    "policy": "static",
+    "metrics": {
+      "flows": 36,
+      "failed": 0,
+      "goodput_mbps": 125.47538501783538,
+      "mouse": {
+        "count": 32,
+        "p50_ms": 82.01286300000001,
+        "p95_ms": 179.63212235,
+        "p99_ms": 192.36129482
+      },
+      "elephant": {
+        "count": 4,
+        "p50_ms": 3514.904767,
+        "p95_ms": 4150.23804855,
+        "p99_ms": 4239.61543131
+      },
+      "imbalance": 0.0571525387610956
+    },
+    "host": {
+      "cpu_busy": 0.8617,
+      "softnet_drops": 0,
+      "memory_available_kib": 12965312,
+      "host_pressure": false
+    },
+    "leaf_1_egress_bytes": {
+      "s1": 46964671,
+      "s2": 17858455
+    }
+  },
+  {
+    "trial": "006-adaptive",
+    "policy": "adaptive",
+    "metrics": {
+      "flows": 36,
+      "failed": 0,
+      "goodput_mbps": 187.6081186857115,
+      "mouse": {
+        "count": 32,
+        "p50_ms": 222.88750199999998,
+        "p95_ms": 358.04377645,
+        "p99_ms": 402.4207291700001
+      },
+      "elephant": {
+        "count": 4,
+        "p50_ms": 2808.887014,
+        "p95_ms": 2853.9440901499997,
+        "p99_ms": 2858.14512923
+      },
+      "imbalance": 0.003237373017672466
+    },
+    "host": {
+      "cpu_busy": 0.916,
+      "softnet_drops": 0,
+      "memory_available_kib": 12992204,
+      "host_pressure": true
+    },
+    "leaf_1_egress_bytes": {
+      "s1": 27324374,
+      "s2": 27612594
+    }
+  },
+  {
+    "trial": "006-least",
+    "policy": "least",
+    "metrics": {
+      "flows": 36,
+      "failed": 0,
+      "goodput_mbps": 187.17740690445495,
+      "mouse": {
+        "count": 32,
+        "p50_ms": 145.41445149999998,
+        "p95_ms": 327.56161635,
+        "p99_ms": 345.24475262000004
+      },
+      "elephant": {
+        "count": 4,
+        "p50_ms": 2689.229519,
+        "p95_ms": 2869.2714182,
+        "p99_ms": 2869.7608684399997
+      },
+      "imbalance": 0.003321071277914354
+    },
+    "host": {
+      "cpu_busy": 0.8746,
+      "softnet_drops": 0,
+      "memory_available_kib": 12995916,
+      "host_pressure": false
+    },
+    "leaf_1_egress_bytes": {
+      "s1": 29184848,
+      "s2": 29461716
+    }
+  },
+  {
+    "trial": "006-ecmp",
+    "policy": "ecmp",
+    "metrics": {
+      "flows": 36,
+      "failed": 0,
+      "goodput_mbps": 126.02552060389472,
+      "mouse": {
+        "count": 32,
+        "p50_ms": 89.4035545,
+        "p95_ms": 172.8896143,
+        "p99_ms": 237.02644516000012
+      },
+      "elephant": {
+        "count": 4,
+        "p50_ms": 3371.0285375000003,
+        "p95_ms": 4130.4513996999995,
+        "p99_ms": 4220.76259114
+      },
+      "imbalance": 0.06004212220211869
+    },
+    "host": {
+      "cpu_busy": 0.3723,
+      "softnet_drops": 0,
+      "memory_available_kib": 13037596,
+      "host_pressure": false
+    },
+    "leaf_1_egress_bytes": {
+      "s1": 48247645,
+      "s2": 17840735
+    }
+  },
+  {
+    "trial": "007-least",
+    "policy": "least",
+    "metrics": {
+      "flows": 36,
+      "failed": 0,
+      "goodput_mbps": 186.88661620583707,
+      "mouse": {
+        "count": 32,
+        "p50_ms": 181.5592995,
+        "p95_ms": 340.39332525,
+        "p99_ms": 367.88284922
+      },
+      "elephant": {
+        "count": 4,
+        "p50_ms": 2765.0095385,
+        "p95_ms": 2870.518467,
+        "p99_ms": 2870.5837206
+      },
+      "imbalance": 0.0031317163099373003
+    },
+    "host": {
+      "cpu_busy": 0.8779,
+      "softnet_drops": 0,
+      "memory_available_kib": 12994196,
+      "host_pressure": false
+    },
+    "leaf_1_egress_bytes": {
+      "s1": 28886726,
+      "s2": 29115892
+    }
+  },
+  {
+    "trial": "007-static",
+    "policy": "static",
+    "metrics": {
+      "flows": 36,
+      "failed": 0,
+      "goodput_mbps": 126.24731708575113,
+      "mouse": {
+        "count": 32,
+        "p50_ms": 86.711552,
+        "p95_ms": 227.00795284999998,
+        "p99_ms": 883.9903635400011
+      },
+      "elephant": {
+        "count": 4,
+        "p50_ms": 3319.8925645,
+        "p95_ms": 4142.640556599999,
+        "p99_ms": 4216.47275932
+      },
+      "imbalance": 0.05201772841790292
+    },
+    "host": {
+      "cpu_busy": 0.8656,
+      "softnet_drops": 0,
+      "memory_available_kib": 13017556,
+      "host_pressure": false
+    },
+    "leaf_1_egress_bytes": {
+      "s1": 47371105,
+      "s2": 17805559
+    }
+  },
+  {
+    "trial": "007-ecmp",
+    "policy": "ecmp",
+    "metrics": {
+      "flows": 36,
+      "failed": 0,
+      "goodput_mbps": 170.24235289128222,
+      "mouse": {
+        "count": 32,
+        "p50_ms": 184.7960885,
+        "p95_ms": 388.38188434999995,
+        "p99_ms": 475.66520939000014
+      },
+      "elephant": {
+        "count": 4,
+        "p50_ms": 2842.1686664999997,
+        "p95_ms": 2851.3039509,
+        "p99_ms": 2852.42550138
+      },
+      "imbalance": 0.007375907314146633
+    },
+    "host": {
+      "cpu_busy": 0.4045,
+      "softnet_drops": 0,
+      "memory_available_kib": 13047576,
+      "host_pressure": false
+    },
+    "leaf_1_egress_bytes": {
+      "s1": 35382931,
+      "s2": 35347965
+    }
+  },
+  {
+    "trial": "007-adaptive",
+    "policy": "adaptive",
+    "metrics": {
+      "flows": 36,
+      "failed": 0,
+      "goodput_mbps": 95.66874338427162,
+      "mouse": {
+        "count": 32,
+        "p50_ms": 17.990761,
+        "p95_ms": 123.66436484999998,
+        "p99_ms": 295.5848906900003
+      },
+      "elephant": {
+        "count": 4,
+        "p50_ms": 5235.928135,
+        "p95_ms": 5594.72574895,
+        "p99_ms": 5623.97660419
+      },
+      "imbalance": 0.09162903707434639
+    },
+    "host": {
+      "cpu_busy": 0.868,
+      "softnet_drops": 0,
+      "memory_available_kib": 13017248,
+      "host_pressure": false
+    },
+    "leaf_1_egress_bytes": {
+      "s1": 69591473,
+      "s2": 333645
+    }
+  },
+  {
+    "trial": "008-static",
+    "policy": "static",
+    "metrics": {
+      "flows": 36,
+      "failed": 0,
+      "goodput_mbps": 126.91959078023254,
+      "mouse": {
+        "count": 32,
+        "p50_ms": 77.421018,
+        "p95_ms": 201.05557919999995,
+        "p99_ms": 326.1010441500002
+      },
+      "elephant": {
+        "count": 4,
+        "p50_ms": 3247.8285975,
+        "p95_ms": 4091.1876611499997,
+        "p99_ms": 4168.139098629999
+      },
+      "imbalance": 0.05524980291472951
+    },
+    "host": {
+      "cpu_busy": 0.8531,
+      "softnet_drops": 0,
+      "memory_available_kib": 13027460,
+      "host_pressure": false
+    },
+    "leaf_1_egress_bytes": {
+      "s1": 17875779,
+      "s2": 47574985
+    }
+  },
+  {
+    "trial": "008-adaptive",
+    "policy": "adaptive",
+    "metrics": {
+      "flows": 36,
+      "failed": 0,
+      "goodput_mbps": 187.3583622690903,
+      "mouse": {
+        "count": 32,
+        "p50_ms": 220.661098,
+        "p95_ms": 342.85131145,
+        "p99_ms": 355.05732159
+      },
+      "elephant": {
+        "count": 4,
+        "p50_ms": 2680.806999,
+        "p95_ms": 2867.94020125,
+        "p99_ms": 2868.65802025
+      },
+      "imbalance": 0.0033857226256420792
+    },
+    "host": {
+      "cpu_busy": 0.8859,
+      "softnet_drops": 0,
+      "memory_available_kib": 13050284,
+      "host_pressure": false
+    },
+    "leaf_1_egress_bytes": {
+      "s1": 27336140,
+      "s2": 27747820
+    }
+  },
+  {
+    "trial": "008-ecmp",
+    "policy": "ecmp",
+    "metrics": {
+      "flows": 36,
+      "failed": 0,
+      "goodput_mbps": 172.66326958729593,
+      "mouse": {
+        "count": 32,
+        "p50_ms": 220.770054,
+        "p95_ms": 488.91322679999985,
+        "p99_ms": 712.5924653600002
+      },
+      "elephant": {
+        "count": 4,
+        "p50_ms": 2850.3472075,
+        "p95_ms": 2879.72004785,
+        "p99_ms": 2882.45443037
+      },
+      "imbalance": 0.0035461801232320295
+    },
+    "host": {
+      "cpu_busy": 0.3935,
+      "softnet_drops": 0,
+      "memory_available_kib": 13055548,
+      "host_pressure": false
+    },
+    "leaf_1_egress_bytes": {
+      "s1": 35347868,
+      "s2": 35383020
+    }
+  },
+  {
+    "trial": "008-least",
+    "policy": "least",
+    "metrics": {
+      "flows": 36,
+      "failed": 0,
+      "goodput_mbps": 95.87995081966264,
+      "mouse": {
+        "count": 32,
+        "p50_ms": 17.0590265,
+        "p95_ms": 126.86330239999997,
+        "p99_ms": 817.7373587400014
+      },
+      "elephant": {
+        "count": 4,
+        "p50_ms": 5184.163738,
+        "p95_ms": 5531.330887,
+        "p99_ms": 5561.4459574
+      },
+      "imbalance": 0.09054079864549522
+    },
+    "host": {
+      "cpu_busy": 0.8897,
+      "softnet_drops": 0,
+      "memory_available_kib": 13039992,
+      "host_pressure": false
+    },
+    "leaf_1_egress_bytes": {
+      "s1": 70222750,
+      "s2": 508950
+    }
+  },
+  {
+    "trial": "009-ecmp",
+    "policy": "ecmp",
+    "metrics": {
+      "flows": 36,
+      "failed": 0,
+      "goodput_mbps": 187.31714910926118,
+      "mouse": {
+        "count": 32,
+        "p50_ms": 158.077582,
+        "p95_ms": 284.94240765,
+        "p99_ms": 300.14688216
+      },
+      "elephant": {
+        "count": 4,
+        "p50_ms": 2569.4442145000003,
+        "p95_ms": 2823.2779832,
+        "p99_ms": 2824.65622544
+      },
+      "imbalance": 0.0006536051042079509
+    },
+    "host": {
+      "cpu_busy": 0.4028,
+      "softnet_drops": 0,
+      "memory_available_kib": 13085924,
+      "host_pressure": false
+    },
+    "leaf_1_egress_bytes": {
+      "s1": 30335280,
+      "s2": 30313188
+    }
+  },
+  {
+    "trial": "009-least",
+    "policy": "least",
+    "metrics": {
+      "flows": 36,
+      "failed": 0,
+      "goodput_mbps": 95.40302176497448,
+      "mouse": {
+        "count": 32,
+        "p50_ms": 17.0441355,
+        "p95_ms": 18.57054815,
+        "p99_ms": 19.201813180000002
+      },
+      "elephant": {
+        "count": 4,
+        "p50_ms": 4694.728988000001,
+        "p95_ms": 5489.10978275,
+        "p99_ms": 5572.98431735
+      },
+      "imbalance": 0.08785042653645161
+    },
+    "host": {
+      "cpu_busy": 0.8449,
+      "softnet_drops": 0,
+      "memory_available_kib": 13005884,
+      "host_pressure": false
+    },
+    "leaf_1_egress_bytes": {
+      "s1": 70169974,
+      "s2": 561648
+    }
+  },
+  {
+    "trial": "009-static",
+    "policy": "static",
+    "metrics": {
+      "flows": 36,
+      "failed": 0,
+      "goodput_mbps": 186.72109482459908,
+      "mouse": {
+        "count": 32,
+        "p50_ms": 181.134708,
+        "p95_ms": 305.52557135,
+        "p99_ms": 315.60232688
+      },
+      "elephant": {
+        "count": 4,
+        "p50_ms": 2739.620694,
+        "p95_ms": 2873.4757322,
+        "p99_ms": 2873.55970724
+      },
+      "imbalance": 0.0030056943707167804
+    },
+    "host": {
+      "cpu_busy": 0.889,
+      "softnet_drops": 0,
+      "memory_available_kib": 12934500,
+      "host_pressure": false
+    },
+    "leaf_1_egress_bytes": {
+      "s1": 35400573,
+      "s2": 35330815
+    }
+  },
+  {
+    "trial": "009-adaptive",
+    "policy": "adaptive",
+    "metrics": {
+      "flows": 36,
+      "failed": 0,
+      "goodput_mbps": 187.53999254559807,
+      "mouse": {
+        "count": 32,
+        "p50_ms": 168.352054,
+        "p95_ms": 363.46286905,
+        "p99_ms": 368.12727770000004
+      },
+      "elephant": {
+        "count": 4,
+        "p50_ms": 2699.6350305,
+        "p95_ms": 2870.35144665,
+        "p99_ms": 2871.66194133
+      },
+      "imbalance": 0.003157540402360416
+    },
+    "host": {
+      "cpu_busy": 0.8978,
+      "softnet_drops": 0,
+      "memory_available_kib": 13021512,
+      "host_pressure": false
+    },
+    "leaf_1_egress_bytes": {
+      "s1": 27289934,
+      "s2": 27579936
+    }
+  },
+  {
+    "trial": "010-least",
+    "policy": "least",
+    "metrics": {
+      "flows": 36,
+      "failed": 0,
+      "goodput_mbps": 95.90530399092505,
+      "mouse": {
+        "count": 32,
+        "p50_ms": 17.2356445,
+        "p95_ms": 91.2844946,
+        "p99_ms": 93.66795328
+      },
+      "elephant": {
+        "count": 4,
+        "p50_ms": 5171.059039,
+        "p95_ms": 5623.4501222,
+        "p99_ms": 5624.2927492399995
+      },
+      "imbalance": 0.0901684096820728
+    },
+    "host": {
+      "cpu_busy": 0.8508,
+      "softnet_drops": 0,
+      "memory_available_kib": 13003288,
+      "host_pressure": false
+    },
+    "leaf_1_egress_bytes": {
+      "s1": 68862830,
+      "s2": 509412
+    }
+  },
+  {
+    "trial": "010-adaptive",
+    "policy": "adaptive",
+    "metrics": {
+      "flows": 36,
+      "failed": 0,
+      "goodput_mbps": 187.54068230254902,
+      "mouse": {
+        "count": 32,
+        "p50_ms": 248.4883345,
+        "p95_ms": 359.45650359999996,
+        "p99_ms": 364.41622227
+      },
+      "elephant": {
+        "count": 4,
+        "p50_ms": 2774.564273,
+        "p95_ms": 2875.3759778000003,
+        "p99_ms": 2877.5382731600002
+      },
+      "imbalance": 0.0033654904402604263
+    },
+    "host": {
+      "cpu_busy": 0.89,
+      "softnet_drops": 0,
+      "memory_available_kib": 13006720,
+      "host_pressure": false
+    },
+    "leaf_1_egress_bytes": {
+      "s1": 35190158,
+      "s2": 35540824
+    }
+  },
+  {
+    "trial": "010-ecmp",
+    "policy": "ecmp",
+    "metrics": {
+      "flows": 36,
+      "failed": 0,
+      "goodput_mbps": 187.57523254449598,
+      "mouse": {
+        "count": 32,
+        "p50_ms": 257.5682645,
+        "p95_ms": 363.19313745,
+        "p99_ms": 369.83917107
+      },
+      "elephant": {
+        "count": 4,
+        "p50_ms": 2662.1520145,
+        "p95_ms": 2866.8628595,
+        "p99_ms": 2867.8995719
+      },
+      "imbalance": 0.0009456498586085055
+    },
+    "host": {
+      "cpu_busy": 0.4144,
+      "softnet_drops": 0,
+      "memory_available_kib": 13131628,
+      "host_pressure": false
+    },
+    "leaf_1_egress_bytes": {
+      "s1": 31813792,
+      "s2": 31470924
+    }
+  },
+  {
+    "trial": "010-static",
+    "policy": "static",
+    "metrics": {
+      "flows": 36,
+      "failed": 0,
+      "goodput_mbps": 95.6732962981977,
+      "mouse": {
+        "count": 32,
+        "p50_ms": 18.2611105,
+        "p95_ms": 224.8627697499998,
+        "p99_ms": 374.32380421
+      },
+      "elephant": {
+        "count": 4,
+        "p50_ms": 5369.9545165,
+        "p95_ms": 5611.7711233,
+        "p99_ms": 5627.175431860001
+      },
+      "imbalance": 0.09800658698470627
+    },
+    "host": {
+      "cpu_busy": 0.8599,
+      "softnet_drops": 0,
+      "memory_available_kib": 13062388,
+      "host_pressure": false
+    },
+    "leaf_1_egress_bytes": {
+      "s1": 333645,
+      "s2": 65800847
+    }
+  }
+]

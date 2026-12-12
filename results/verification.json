@@ -1,0 +1,52 @@
+[
+  {
+    "profile": "overlay",
+    "nodes": 8,
+    "ok": true,
+    "bgp_adjacencies": 8,
+    "bfd_peers_up": 0,
+    "remote_prefix_checks": 4,
+    "host_probes": 12,
+    "overlay_probes": 12
+  },
+  {
+    "profile": "dev",
+    "nodes": 14,
+    "ok": true,
+    "bgp_adjacencies": 16,
+    "bfd_peers_up": 0,
+    "remote_prefix_checks": 24,
+    "host_probes": 56,
+    "overlay_probes": 0
+  },
+  {
+    "profile": "integration",
+    "nodes": 44,
+    "ok": true,
+    "bgp_adjacencies": 64,
+    "bfd_peers_up": 0,
+    "remote_prefix_checks": 224,
+    "host_probes": 7,
+    "overlay_probes": 0
+  },
+  {
+    "profile": "benchmark",
+    "nodes": 84,
+    "ok": true,
+    "bgp_adjacencies": 128,
+    "bfd_peers_up": 0,
+    "remote_prefix_checks": 960,
+    "host_probes": 8,
+    "overlay_probes": 0
+  },
+  {
+    "profile": "smoke-bfd",
+    "nodes": 6,
+    "ok": true,
+    "bgp_adjacencies": 8,
+    "bfd_peers_up": 8,
+    "remote_prefix_checks": 2,
+    "host_probes": 1,
+    "overlay_probes": 0
+  }
+]

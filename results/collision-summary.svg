@@ -1,0 +1,23 @@
+<svg xmlns="http://www.w3.org/2000/svg" width="680" height="279" viewBox="0 0 680 279" role="img">
+<title>mouse.p99_ms by policy</title>
+<rect width="680" height="279" fill="#fff"/>
+<g font-family="system-ui,sans-serif" fill="#172c39" font-size="14">
+<text x="20" y="28" font-size="18">mouse.p99_ms (ms)</text>
+<text x="20" y="62">least</text>
+<rect x="105" y="47" width="295.76" height="22" rx="2" fill="#288278"/>
+<line x1="231.42" y1="58" x2="595.00" y2="58" stroke="#142d38" stroke-width="2"/>
+<text x="604" y="62">221.89</text>
+<text x="20" y="108">static</text>
+<rect x="105" y="93" width="378.43" height="22" rx="2" fill="#288278"/>
+<line x1="413.42" y1="104" x2="539.66" y2="104" stroke="#142d38" stroke-width="2"/>
+<text x="604" y="108">283.92</text>
+<text x="20" y="154">adaptive</text>
+<rect x="105" y="139" width="479.49" height="22" rx="2" fill="#288278"/>
+<line x1="441.12" y1="150" x2="592.55" y2="150" stroke="#142d38" stroke-width="2"/>
+<text x="604" y="154">359.74</text>
+<text x="20" y="200">ecmp</text>
+<rect x="105" y="185" width="435.92" height="22" rx="2" fill="#288278"/>
+<line x1="506.81" y1="196" x2="592.57" y2="196" stroke="#142d38" stroke-width="2"/>
+<text x="604" y="200">327.04</text>
+<text x="20" y="264" font-size="12">Bars show medians. Lines show the interquartile range.</text>
+</g></svg>

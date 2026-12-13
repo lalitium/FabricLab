@@ -249,3 +249,76 @@ class LiveOverlayTests(unittest.TestCase):
                 self.assertEqual(blocked["received"], 0)
             finally:
                 lab.destroy()
+
+
+@unittest.skipUnless(
+    os.environ.get("FABRIC_INTEGRATION") == "1", "set FABRIC_INTEGRATION=1"
+)
+class LiveHybridTests(unittest.TestCase):
+    def test_external_bgp_withdrawal_preserves_ospf_ecmp(self):
+        with tempfile.TemporaryDirectory() as directory:
+            root = Path(directory)
+            profile = root / "profile.yaml"
+            name = f"hybrid-{uuid4().hex[:8]}"
+            profile.write_text(
+                Path("profiles/hybrid.yaml")
+                .read_text()
+                .replace("fabric-hybrid", name)
+                .replace("routing:\n", "routing:\n  bfd: true\n")
+            )
+            lab = Lab.create(root / "lab", profile)
+            try:
+                lab.deploy()
+                checked = verify(lab.runtime, check_all=True)
+                self.assertTrue(checked["ok"], checked)
+                sessions = checked["routing"]["sessions"]
+                self.assertEqual(
+                    sum(row["protocol"] == "ospf" for row in sessions), 8
+                )
+                self.assertEqual(
+                    sum(row["protocol"] == "ebgp" for row in sessions), 2
+                )
+                self.assertTrue(
+                    all(
+                        row["bfd"] == "up"
+                        for row in sessions
+                        if row["protocol"] == "ospf"
+                    )
+                )
+                self.assertTrue(
+                    all(
+                        row["spines"] == [1, 2]
+                        for row in checked["routing"]["paths"]
+                    )
+                )
+                faults = Faults(lab.runtime)
+                changed = faults.inject("bgp-down", "spine-1:external-1")
+                try:
+                    deadline = time.monotonic() + 12
+                    while time.monotonic() < deadline:
+                        current = underlay(lab.runtime)
+                        if not current["external"]["ospf_learned"]:
+                            break
+                        time.sleep(0.2)
+                    else:
+                        self.fail("OSPF kept the withdrawn external route")
+                    self.assertTrue(
+                        all(
+                            row["spines"] == [1, 2] for row in current["paths"]
+                        )
+                    )
+                    self.assertTrue(
+                        probe(lab.runtime, "host-1-1", "10.32.0.6", count=1)[
+                            "ok"
+                        ]
+                    )
+                    self.assertFalse(
+                        probe(lab.runtime, "host-1-1", "172.30.0.1", count=1)[
+                            "ok"
+                        ]
+                    )
+                finally:
+                    faults.restore(changed["id"])
+                self.assertTrue(verify(lab.runtime, check_all=True)["ok"])
+            finally:
+                lab.destroy()

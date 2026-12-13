@@ -73,8 +73,8 @@ class Faults:
                 link = self.graph.links.get(reverse)
             if link is None:
                 raise LabError(f"Unknown link: {target}")
-            if kind == "bgp-down" and link.kind != "fabric":
-                raise LabError("BGP faults require a fabric link")
+            if kind == "bgp-down" and self.graph.link_protocol(link) != "ebgp":
+                raise LabError("BGP faults require an eBGP link")
             target = link.name
             scope = kind if kind in ("link-down", "bgp-down") else "qdisc"
             resource = f"{scope}:{target}"
@@ -101,7 +101,10 @@ class Faults:
             if (
                 node is None
                 or (kind == "spine-down" and node.role != "spine")
-                or (kind == "bgpd-stop" and node.role == "host")
+                or (
+                    kind == "bgpd-stop"
+                    and "ebgp" not in self.graph.protocols(target)
+                )
             ):
                 raise LabError(f"Invalid target for {kind}: {target}")
             resource = f"{kind}:{target}"

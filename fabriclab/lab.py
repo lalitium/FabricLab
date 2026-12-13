@@ -1,3 +1,4 @@
+import json
 import shutil
 from pathlib import Path
 
@@ -13,7 +14,13 @@ class Lab:
         profile = self.directory / "profile.yaml"
         if not profile.is_file():
             raise LabError(f"No lab in {self.directory}; run fabric create")
-        self.graph = Topology(Config.load(profile))
+        manifest = self.directory / "topology.json"
+        default = "ospf"
+        if manifest.is_file():
+            default = json.loads(manifest.read_text()).get(
+                "routing_protocol", "ebgp"
+            )
+        self.graph = Topology(Config.load(profile, default_protocol=default))
         self.runtime = Runtime(self.graph, self.directory)
 
     @classmethod
@@ -23,7 +30,7 @@ class Lab:
         directory.mkdir(parents=True, exist_ok=True)
         with lock(directory / ".lifecycle.lock"):
             target = directory / "profile.yaml"
-            if target.exists() and Config.load(target) != graph.config:
+            if target.exists() and cls(directory).graph.config != graph.config:
                 raise LabError(
                     f"{directory} has a different lab; change --lab-dir"
                 )
@@ -100,10 +107,20 @@ class Lab:
 
     def _start_frr(self, node: str) -> None:
         frr = (self.directory / "frr" / f"{node}.conf").read_text()
-        bfd = "bfdd=yes" if self.graph.config.routing.bfd else "bfdd=no"
+        routing = self.graph.config.routing
+        protocols = self.graph.protocols(node)
+        enabled = {
+            "bgpd": "ebgp" in protocols,
+            "ospfd": "ospf" in protocols,
+            "bfdd": routing.bfd and self.graph.nodes[node].role != "external",
+        }
+        daemons = ";".join(
+            f"s/^{name}=.*/{name}={'yes' if active else 'no'}/"
+            for name, active in enabled.items()
+        )
         script = (
             "cat > /etc/frr/frr.conf; chown frr:frr /etc/frr/frr.conf; "
-            f"sed -i 's/^bgpd=.*/bgpd=yes/;s/^bfdd=.*/{bfd}/' "
+            f"sed -i '{daemons}' "
             "/etc/frr/daemons; "
             "vtysh -C -f /etc/frr/frr.conf; "
             "exec /usr/lib/frr/frrinit.sh start"

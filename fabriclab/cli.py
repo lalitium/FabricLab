@@ -7,6 +7,7 @@ from pathlib import Path
 from threading import Event
 from time import monotonic, sleep
 
+from .agent import ADJACENCY_COMMANDS
 from .benchmark import Benchmark
 from .config import POLICIES, ConfigError
 from .controller import Controller
@@ -40,7 +41,7 @@ def parser() -> argparse.ArgumentParser:
     commands.add_parser("status", help="show container status")
     commands.add_parser("destroy", help="remove lab containers and links")
     check = commands.add_parser(
-        "verify", help="verify BGP, FIB and data-plane reachability"
+        "verify", help="verify routing adjacencies, FIB and reachability"
     )
     check.add_argument(
         "--all", action="store_true", help="probe every ordered pair"
@@ -188,10 +189,10 @@ def dispatch(args: argparse.Namespace):
             "kernel": rt.json(node.name, "ip", "-4", "-j", "route", "show"),
         }
         if node.role != "host":
-            result["bgp"] = rt.json(
-                node.name, "vtysh", "-c", "show bgp ipv4 unicast summary json"
-            )
-            if lab.graph.config.routing.bfd:
+            for protocol in lab.graph.protocols(node.name):
+                key, query = ADJACENCY_COMMANDS[protocol]
+                result[key] = rt.json(node.name, "vtysh", "-c", query)
+            if lab.graph.config.routing.bfd and node.role != "external":
                 result["bfd"] = rt.json(
                     node.name, "vtysh", "-c", "show bfd peers json"
                 )

@@ -1,7 +1,7 @@
 from itertools import permutations
 from time import monotonic, sleep
 
-from .routing import bgp_peers, candidate_paths, expected_neighbors
+from .routing import NextHop, adjacencies, adjacency_up, candidate_paths, fib
 from .runtime import LabError, Runtime, parallel
 from .telemetry import Collector, fresh_tables, probe, sample
 
@@ -18,23 +18,7 @@ def underlay(rt: Runtime) -> dict:
         record = raw[router.name]
         if record.get("errors"):
             errors.append({"node": router.name, "errors": record["errors"]})
-        bgp = bgp_peers(record.get("bgp", {}))
-        bfd = {item["peer"]: item["status"] for item in record.get("bfd", [])}
-        for ip, peer in expected_neighbors(graph, router.name).items():
-            state = bgp.get(ip, {}).get("state", "missing")
-            sessions.append(
-                {
-                    "node": router.name,
-                    "peer": peer,
-                    "address": ip,
-                    "state": state,
-                    "bfd": (
-                        bfd.get(ip, "missing")
-                        if graph.config.routing.bfd
-                        else None
-                    ),
-                }
-            )
+        sessions.extend(adjacencies(graph, router.name, record))
     paths = []
     expected = graph.config.spines if graph.config.routing.ecmp else 1
     for leaf in graph.leaves:
@@ -50,16 +34,34 @@ def underlay(rt: Runtime) -> dict:
                     "expected": expected,
                 }
             )
-    ready = not errors and all(
-        row["state"] == "Established" and row["bfd"] in (None, "up")
-        for row in sessions
-    )
+    ready = not errors and all(adjacency_up(row) for row in sessions)
     ready &= all(len(row["spines"]) == row["expected"] for row in paths)
+    external = {}
+    if edge := graph.external_link:
+        prefix = str(graph.config.routing.external.prefix).removesuffix("/32")
+        border = fib(raw[edge.a.node].get("edge_routes", []))
+        peer = tables.get(edge.b.node, {})
+        external = {
+            "border_learned": NextHop(edge.a.interface, edge.b.ip)
+            in border.get(prefix, ()),
+            "ospf_learned": all(
+                prefix in tables.get(node.name, {})
+                for node in graph.routers
+                if node.name not in (edge.a.node, edge.b.node)
+            ),
+            "return_routes": set(peer) == {host.prefix for host in graph.hosts}
+            and all(
+                NextHop(edge.b.interface, edge.a.ip) in routes
+                for routes in peer.values()
+            ),
+        }
+        ready &= all(external.values())
     return {
         "ok": bool(ready),
         "sessions": sessions,
         "paths": paths,
         "errors": errors,
+        "external": external,
     }
 
 
@@ -131,6 +133,26 @@ def overlay_checks(rt: Runtime) -> dict:
     }
 
 
+def external_checks(rt: Runtime, check_all: bool) -> dict:
+    graph = rt.graph
+    if not graph.external_link:
+        return {"ok": True, "probes": []}
+    peer = graph.nodes[graph.external_link.b.node]
+    hosts = graph.hosts if check_all else graph.hosts[:1]
+    pairs = [(host, peer) for host in hosts] + [(peer, host) for host in hosts]
+    probes = parallel(
+        pairs,
+        lambda pair: probe(
+            rt,
+            pair[0].name,
+            pair[1].address or pair[1].loopback,
+            interface=pair[0].address or pair[0].loopback,
+            count=1,
+        ),
+    ).values()
+    return {"ok": all(row["ok"] for row in probes), "probes": list(probes)}
+
+
 def verify(rt: Runtime, *, check_all: bool = False, wait: float = 30) -> dict:
     deadline = monotonic() + wait
     while True:
@@ -143,9 +165,13 @@ def verify(rt: Runtime, *, check_all: bool = False, wait: float = 30) -> dict:
         sleep(0.25)
     hosts = host_checks(rt, check_all)
     overlay = overlay_checks(rt)
+    external = external_checks(rt, check_all)
     return {
-        "ok": routing["ok"] and hosts["ok"] and overlay["ok"],
+        "ok": all(
+            result["ok"] for result in (routing, hosts, overlay, external)
+        ),
         "routing": routing,
         "hosts": hosts,
         "overlay": overlay,
+        "external": external,
     }

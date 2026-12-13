@@ -52,8 +52,14 @@ def deltas(
 
 def sample(rt: Runtime, node: str, mode: str = "passive") -> dict:
     try:
+        if mode == "bfd" and rt.graph.nodes[node].role == "external":
+            mode = "routing"
         result = rt.json(
-            node, "python3", "/usr/local/lib/fabriclab-agent.py", mode
+            node,
+            "python3",
+            "/usr/local/lib/fabriclab-agent.py",
+            mode,
+            *rt.graph.protocols(node),
         )
         result["epoch"] = (
             rt.containers[node]["Id"],

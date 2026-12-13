@@ -52,6 +52,7 @@ class Topology:
         self.links: dict[str, Link] = {}
         self.adjacent: dict[str, list[Link]] = defaultdict(list)
         self.members: dict[str, tuple[int, str]] = {}
+        self.external_link: Link | None = None
         self._build()
 
     def _add(self, link: Link) -> None:
@@ -77,13 +78,16 @@ class Topology:
             for index in range(1, count + 1):
                 name = f"{role}-{index}"
                 loop = str(c.loopbacks.network_address + offset + index)
-                self.nodes[name] = Node(
-                    name,
-                    role,
-                    index,
-                    loop,
-                    c.routing.spine_as + (index if offset else 0),
-                )
+                asn = 0
+                if c.routing.protocol == "ebgp":
+                    asn = c.routing.spine_as + (index if offset else 0)
+                elif (
+                    c.routing.external
+                    and role == "spine"
+                    and index == c.routing.external.border_spine
+                ):
+                    asn = c.routing.external.local_as
+                self.nodes[name] = Node(name, role, index, loop, asn)
         for leaf in self.leaves:
             for spine in self.spines:
                 i = (leaf.index - 1) * c.spines + spine.index - 1
@@ -119,6 +123,22 @@ class Topology:
                         c.access,
                     )
                 )
+        if external := c.routing.external:
+            address = external.address
+            border = f"spine-{external.border_spine}"
+            peer = "external-1"
+            self.nodes[peer] = Node(
+                peer, "external", 1, address, external.peer_as
+            )
+            base = c.transport.network_address + 2 * c.spines * c.leaves
+            self.external_link = Link(
+                f"{border}:{peer}",
+                "external",
+                End(border, "edge1", f"{base}/31"),
+                End(peer, "edge1", f"{base + 1}/31"),
+                c.fabric,
+            )
+            self._add(self.external_link)
         for tenant in c.tenants:
             for index, name in enumerate(tenant.hosts, 1):
                 host = self.nodes[name]
@@ -163,6 +183,23 @@ class Topology:
             node for node in self.nodes.values() if node.role == "host"
         )
 
+    def protocols(self, node: str) -> tuple[str, ...]:
+        role = self.nodes[node].role
+        if role == "host":
+            return ()
+        if role == "external":
+            return ("ebgp",)
+        if self.external_link and node == self.external_link.a.node:
+            return ("ospf", "ebgp")
+        return (self.config.routing.protocol,)
+
+    def link_protocol(self, link: Link) -> str | None:
+        if link.kind == "external":
+            return "ebgp"
+        if link.kind == "fabric":
+            return self.config.routing.protocol
+        return None
+
     def remote_hosts(self, leaf: str) -> tuple[Node, ...]:
         return tuple(host for host in self.hosts if host.leaf != leaf)
 
@@ -205,6 +242,7 @@ class Topology:
     def as_dict(self) -> dict:
         return {
             "name": self.config.name,
+            "routing_protocol": self.config.routing.protocol,
             "nodes": [
                 {**asdict(node), "container": self.container(node.name)}
                 for node in self.nodes.values()
@@ -215,7 +253,12 @@ class Topology:
 
     def dot(self) -> str:
         lines = [f"graph {json.dumps(self.config.name)} {{"]
-        for role in ("spine", "leaf", "host"):
+        roles = (
+            ("external", "spine", "leaf", "host")
+            if self.external_link
+            else ("spine", "leaf", "host")
+        )
+        for role in roles:
             members = " ".join(
                 f'"{node.name}";'
                 for node in self.nodes.values()

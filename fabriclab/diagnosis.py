@@ -1,7 +1,7 @@
 from dataclasses import asdict, dataclass
 from time import sleep
 
-from .routing import bgp_peers, expected_neighbors
+from .routing import adjacencies, adjacency_up
 from .telemetry import Collector, probe
 from .verify import underlay
 
@@ -49,18 +49,18 @@ def correlate(
                     f"fabric telemetry --node {node}",
                 )
             )
-        if "bgp" not in state:
-            continue
-        peers = bgp_peers(state["bgp"])
-        failed = {
-            peer: peers.get(ip, {}).get("state", "missing")
-            for ip, peer in expected_neighbors(graph, node).items()
-            if peers.get(ip, {}).get("state") != "Established"
-        }
-        if failed:
+        groups = {}
+        for session in adjacencies(graph, node, state):
+            protocol = session["protocol"].removeprefix("e")
+            if protocol in state and not adjacency_up(session):
+                status = session["state"]
+                if session["bfd"] not in (None, "up"):
+                    status = f"{status} (BFD {session['bfd']})"
+                groups.setdefault(protocol, {})[session["peer"]] = status
+        for protocol, failed in groups.items():
             findings.append(
                 Finding(
-                    "bgp-adjacency-down",
+                    f"{protocol}-adjacency-down",
                     node,
                     "high",
                     failed,

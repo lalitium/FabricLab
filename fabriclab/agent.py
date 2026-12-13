@@ -5,6 +5,11 @@ from concurrent.futures import ThreadPoolExecutor
 from pathlib import Path
 from time import monotonic
 
+ADJACENCY_COMMANDS = {
+    "ebgp": ("bgp", "show bgp ipv4 unicast summary json"),
+    "ospf": ("ospf", "show ip ospf neighbor json"),
+}
+
 
 def command(*args):
     result = subprocess.run(args, capture_output=True, text=True, timeout=3)
@@ -15,7 +20,7 @@ def command(*args):
     return json.loads(result.stdout)
 
 
-def collect(mode):
+def collect(mode, protocols=("ebgp",)):
     started = monotonic()
     if Path("/run/fabric-agent.paused").exists():
         return {"errors": {"agent": "Sampling paused by fault injection"}}
@@ -24,13 +29,19 @@ def collect(mode):
             "interfaces": command("ip", "-j", "-4", "address", "show"),
             "defaults": command("ip", "-j", "-4", "route", "show", "default"),
         }
+    kernel_protocol = "ospf" if "ospf" in protocols else "bgp"
+    route = ("ip", "-j", "-4", "route", "show", "proto")
     checks = {
         "links": ("ip", "-j", "-s", "link", "show"),
         "queues": ("tc", "-j", "-s", "qdisc", "show"),
-        "routes": ("ip", "-j", "-4", "route", "show", "proto", "bgp"),
+        "routes": (*route, kernel_protocol),
     }
     if mode in ("routing", "bfd"):
-        checks["bgp"] = ("vtysh", "-c", "show bgp ipv4 unicast summary json")
+        for protocol in protocols:
+            key, query = ADJACENCY_COMMANDS[protocol]
+            checks[key] = ("vtysh", "-c", query)
+        if len(protocols) > 1:
+            checks["edge_routes"] = (*route, "bgp")
     if mode == "bfd":
         checks["bfd"] = ("vtysh", "-c", "show bfd peers json")
     result = {"started": started}
@@ -55,4 +66,4 @@ def collect(mode):
 
 
 if __name__ == "__main__":
-    print(json.dumps(collect(sys.argv[1])))
+    print(json.dumps(collect(sys.argv[1], sys.argv[2:])))

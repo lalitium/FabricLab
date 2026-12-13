@@ -5,6 +5,7 @@ topology:
   leaves: 4
   hosts_per_leaf: 2
 routing:
+  protocol: ebgp
   ecmp: true
   bfd: false
 links:

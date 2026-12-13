@@ -106,15 +106,54 @@ class Shape:
 
 
 @dataclass(frozen=True)
+class External:
+    prefix: IPv4Network
+    border_spine: int
+    local_as: int
+    peer_as: int
+
+    @property
+    def address(self) -> str:
+        return str(next(iter(self.prefix.hosts())))
+
+    @classmethod
+    def parse(cls, value: dict, spines: int) -> "External":
+        fields = mapping(
+            value, "external", "prefix", "border_spine", "local_as", "peer_as"
+        )
+        prefix = pool(fields.get("prefix"), "external prefix")
+        local_as = integer(
+            fields.get("local_as", 65000), 64512, 65534, "local_as"
+        )
+        peer_as = integer(
+            fields.get("peer_as", 65100), 64512, 65534, "peer_as"
+        )
+        if local_as == peer_as:
+            raise ConfigError("External eBGP requires different ASNs")
+        return cls(
+            prefix,
+            integer(fields.get("border_spine", 1), 1, spines, "border_spine"),
+            local_as,
+            peer_as,
+        )
+
+
+@dataclass(frozen=True)
 class Routing:
+    protocol: str = "ospf"
     ecmp: bool = True
     bfd: bool = False
     keepalive: int = 1
     hold: int = 3
     spine_as: int = 65000
+    hello: int = 1
+    dead: int = 4
+    external: External | None = None
 
     @classmethod
-    def parse(cls, value: dict, leaves: int) -> "Routing":
+    def parse(
+        cls, value: dict, leaves: int, spines: int, default_protocol: str
+    ) -> "Routing":
         fields = mapping(
             value,
             "routing",
@@ -124,22 +163,35 @@ class Routing:
             "keepalive",
             "hold",
             "spine_as",
+            "hello",
+            "dead",
+            "external",
         )
-        if fields.get("protocol", "ebgp") != "ebgp":
-            raise ConfigError("Routing protocol must be ebgp")
+        protocol = fields.get("protocol", default_protocol)
+        if protocol not in ("ospf", "ebgp"):
+            raise ConfigError("Routing protocol must be ospf or ebgp")
+        external = None
+        if "external" in fields:
+            if protocol != "ospf":
+                raise ConfigError("External eBGP peers require an OSPF fabric")
+            external = External.parse(fields["external"], spines)
         keepalive = integer(fields.get("keepalive", 1), 1, 600, "keepalive")
-        hold = integer(fields.get("hold", 3), 3 * keepalive, 3600, "hold")
+        hello = integer(fields.get("hello", 1), 1, 600, "hello")
         return cls(
-            flag(fields.get("ecmp", True), "ecmp"),
-            flag(fields.get("bfd", False), "bfd"),
-            keepalive,
-            hold,
-            integer(
+            protocol=protocol,
+            ecmp=flag(fields.get("ecmp", True), "ecmp"),
+            bfd=flag(fields.get("bfd", False), "bfd"),
+            keepalive=keepalive,
+            hold=integer(fields.get("hold", 3), 3 * keepalive, 3600, "hold"),
+            spine_as=integer(
                 fields.get("spine_as", 65000),
                 64512,
                 65534 - leaves,
                 "spine_as",
             ),
+            hello=hello,
+            dead=integer(fields.get("dead", 4), hello + 1, 65535, "dead"),
+            external=external,
         )
 
 
@@ -257,14 +309,17 @@ class Config:
     image: str
 
     @classmethod
-    def load(cls, path: Path) -> "Config":
+    def load(cls, path: Path, *, default_protocol: str = "ospf") -> "Config":
         try:
-            return cls.parse(yaml.load(path.read_text(), Loader=Loader))
+            return cls.parse(
+                yaml.load(path.read_text(), Loader=Loader),
+                default_protocol=default_protocol,
+            )
         except (OSError, yaml.YAMLError) as exc:
             raise ConfigError(f"{path}: {exc}") from exc
 
     @classmethod
-    def parse(cls, value: dict) -> "Config":
+    def parse(cls, value: dict, *, default_protocol: str = "ospf") -> "Config":
         fields = mapping(
             value,
             "profile",
@@ -312,13 +367,22 @@ class Config:
             addresses.get("loopbacks", "10.16.0.0/16"), "loopbacks"
         )
         hosts = pool(addresses.get("hosts", "10.32.0.0/12"), "hosts")
+        routing = Routing.parse(
+            fields.get("routing", {}), leaves, spines, default_protocol
+        )
+        fabric_links = spines * leaves + bool(routing.external)
         pools = (transport, loopbacks, hosts)
+        if routing.external:
+            pools = (*pools, routing.external.prefix)
+        tenant_profiles = fields.get("tenants", [])
+        if tenant_profiles and routing.protocol != "ebgp":
+            raise ConfigError("EVPN tenant profiles require an eBGP underlay")
         if any(
             a.overlaps(b) for i, a in enumerate(pools) for b in pools[i + 1 :]
         ):
             raise ConfigError("Address pools overlap")
         if (
-            2 * spines * leaves > transport.num_addresses
+            2 * fabric_links > transport.num_addresses
             or spines + leaves >= loopbacks.num_addresses
             or 4 * leaves * per_leaf > hosts.num_addresses
         ):
@@ -345,10 +409,10 @@ class Config:
             transport,
             loopbacks,
             hosts,
-            Routing.parse(fields.get("routing", {}), leaves),
+            routing,
             Shape.parse(link.get("fabric", {}), Shape()),
             Shape.parse(link.get("access", {}), Shape(delay_ms=0.2)),
             Engineering.parse(fields.get("traffic_engineering", {})),
-            tenants(fields.get("tenants", []), names, pools),
+            tenants(tenant_profiles, names, pools),
             image,
         )

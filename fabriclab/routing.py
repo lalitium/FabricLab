@@ -15,7 +15,7 @@ def fib(rows: list[dict]) -> dict[str, set[NextHop]]:
     for route in rows:
         if route.get("type", "unicast") != "unicast":
             continue
-        prefix = route.get("dst", "")
+        prefix = route.get("dst", "").removesuffix("/32")
         for item in route.get("nexthops", [route]):
             flags = set(item.get("flags") or ()) | set(
                 route.get("flags") or ()
@@ -33,12 +33,47 @@ def bgp_peers(document: dict) -> dict:
     return document.get("ipv4Unicast", document).get("peers", {})
 
 
-def expected_neighbors(graph: Topology, node: str) -> dict[str, str]:
-    return {
-        link.ends(node)[1].ip: link.ends(node)[1].node
-        for link in graph.adjacent[node]
-        if link.kind == "fabric"
-    }
+def adjacencies(graph: Topology, node: str, record: dict) -> list[dict]:
+    bgp = bgp_peers(record.get("bgp", {}))
+    ospf = record.get("ospf", {}).get("neighbors", {})
+    bfd = {peer["peer"]: peer["status"] for peer in record.get("bfd", [])}
+    sessions = []
+    for link in graph.adjacent[node]:
+        protocol = graph.link_protocol(link)
+        if protocol is None:
+            continue
+        local, peer = link.ends(node)
+        if protocol == "ospf":
+            router_id = graph.nodes[peer.node].loopback
+            state = next(
+                (
+                    neighbor["nbrState"].split("/", 1)[0]
+                    for neighbor in ospf.get(router_id, [])
+                    if neighbor.get("ifaceAddress") == peer.ip
+                    and neighbor.get("ifaceName", "").split(":")[0]
+                    == local.interface
+                ),
+                "missing",
+            )
+        else:
+            state = bgp.get(peer.ip, {}).get("state", "missing")
+        monitored = link.kind == "fabric" and graph.config.routing.bfd
+        sessions.append(
+            {
+                "node": node,
+                "peer": peer.node,
+                "address": peer.ip,
+                "protocol": protocol,
+                "state": state,
+                "bfd": bfd.get(peer.ip, "missing") if monitored else None,
+            }
+        )
+    return sessions
+
+
+def adjacency_up(session: dict) -> bool:
+    expected = "Full" if session["protocol"] == "ospf" else "Established"
+    return session["state"] == expected and session["bfd"] in (None, "up")
 
 
 def candidate_paths(

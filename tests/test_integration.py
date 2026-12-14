@@ -308,9 +308,12 @@ class LiveHybridTests(unittest.TestCase):
                         )
                     )
                     self.assertTrue(
-                        probe(lab.runtime, "host-1-1", "10.32.0.6", count=1)[
-                            "ok"
-                        ]
+                        probe(
+                            lab.runtime,
+                            "host-1-1",
+                            lab.graph.nodes["host-2-1"].address,
+                            count=1,
+                        )["ok"]
                     )
                     self.assertFalse(
                         probe(lab.runtime, "host-1-1", "172.30.0.1", count=1)[

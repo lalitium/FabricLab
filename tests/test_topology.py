@@ -22,7 +22,7 @@ class ProfileTests(unittest.TestCase):
     def test_profile_sizes(self):
         profiles = {
             "smoke": (6, 6),
-            "hybrid": (7, 7),
+            "hybrid": (9, 9),
             "dev": (14, 16),
             "integration": (44, 64),
             "benchmark": (84, 128),
